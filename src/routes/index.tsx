@@ -1,8 +1,9 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { RefreshCw, Search, Radio } from "lucide-react";
+import { RefreshCw, Search, Radio, Star } from "lucide-react";
 import { getLiveScores, getMarkets, type LiveMatch, type Market } from "@/lib/markets.functions";
 import { findLiveMatch } from "@/lib/live";
+import { readFavorites, writeFavorites } from "@/lib/favorites";
 import { analyze, money, type Verdict } from "@/lib/scoring";
 
 export const Route = createFileRoute("/")({
@@ -46,6 +47,20 @@ function Index() {
   const [livePx, setLivePx] = useState<Record<string, { bid: number; ask: number }>>({});
   const [wsOn, setWsOn] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [favorites, setFavorites] = useState<string[]>([]);
+  const [showFavorites, setShowFavorites] = useState(false);
+
+  useEffect(() => {
+    setFavorites(readFavorites(window.localStorage));
+  }, []);
+
+  const toggleFavorite = (id: string) => {
+    setFavorites((current) => {
+      const next = current.includes(id) ? current.filter((savedId) => savedId !== id) : [...current, id];
+      writeFavorites(next, window.localStorage);
+      return next;
+    });
+  };
 
   const liveMatches = live.matches;
 
@@ -108,20 +123,26 @@ function Index() {
 
   const list = useMemo(() => {
     let l = all.filter((m) => m.question.toLowerCase().includes(q.toLowerCase()));
+    if (showFavorites) l = l.filter((m) => favorites.includes(m.id));
     if (side !== "Todos") l = l.filter((m) => m.side === side);
     if (verdict !== "all") l = l.filter((m) => m.verdict === verdict);
     const key = { score: "score", v24: "volume24h", liq: "liquidity", vol: "volume" }[sort] as "score";
     return [...l].sort((a, b) => (sort === "date" ? (a.date ?? "").localeCompare(b.date ?? "") : (b[key] as number) - (a[key] as number)));
-  }, [all, q, side, verdict, sort]);
+  }, [all, q, side, verdict, sort, showFavorites, favorites]);
   const count = (v: Verdict) => all.filter((m) => m.verdict === v).length;
+  const favoriteLiveCount = all.filter((m) => favorites.includes(m.id)).length;
 
-  const emptyNote = !live.configured
-    ? "Adicione sua chave da iSports para ver os jogos ao vivo."
-    : live.error
-      ? `iSports: ${live.error}`
-      : liveMatches.length === 0
-        ? "Nenhum jogo ao vivo agora."
-        : "Nenhum mercado aberto para os jogos ao vivo.";
+  const emptyNote = showFavorites
+    ? favorites.length === 0
+      ? "Toque na estrela de um mercado para salvá-lo nos favoritos."
+      : "Nenhum favorito em jogo agora ou com estes filtros."
+    : !live.configured
+      ? "Adicione sua chave da iSports para ver os jogos ao vivo."
+      : live.error
+        ? `iSports: ${live.error}`
+        : liveMatches.length === 0
+          ? "Nenhum jogo ao vivo agora."
+          : "Nenhum mercado aberto para os jogos ao vivo.";
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -158,6 +179,15 @@ function Index() {
             </button>))}
         </section>
 
+        <section aria-label="Listas de mercados" className="flex gap-2">
+          <button onClick={() => setShowFavorites(false)} aria-pressed={!showFavorites} className={`flex h-9 items-center gap-2 rounded-md border px-3 text-sm font-medium ${!showFavorites ? "border-primary bg-primary/10 text-primary" : "border-border bg-card text-muted-foreground hover:bg-accent"}`}>
+            Todos ao vivo <span className="rounded bg-background px-1.5 font-mono text-xs">{all.length}</span>
+          </button>
+          <button onClick={() => setShowFavorites(true)} aria-pressed={showFavorites} className={`flex h-9 items-center gap-2 rounded-md border px-3 text-sm font-medium ${showFavorites ? "border-primary bg-primary/10 text-primary" : "border-border bg-card text-muted-foreground hover:bg-accent"}`}>
+            <Star className={`h-4 w-4 ${showFavorites ? "fill-current" : ""}`} /> Favoritos <span className="rounded bg-background px-1.5 font-mono text-xs">{favoriteLiveCount}</span>
+          </button>
+        </section>
+
         <section className="flex flex-wrap gap-2">
           <div className="relative min-w-60 flex-1"><Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filtrar entre os jogos ao vivo..." className="h-9 w-full rounded-md border border-border bg-card pl-9 pr-3 text-sm outline-none focus:border-primary" /></div>
@@ -174,7 +204,11 @@ function Index() {
             const odd = m.pickPrice > 0 ? (1 / m.pickPrice).toFixed(2) : "—";
             const pct = (p?: number) => (p == null ? "—" : `${Math.round(p * 100)}%`);
             return (
-              <a key={m.id} href={`https://polymarket.com/market/${m.slug}`} target="_blank" rel="noreferrer" className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 hover:border-primary/50 md:flex-row md:items-center">
+              <div key={m.id} className="relative rounded-lg border border-border bg-card hover:border-primary/50">
+                <button onClick={() => toggleFavorite(m.id)} aria-label={favorites.includes(m.id) ? `Remover ${m.question} dos favoritos` : `Salvar ${m.question} nos favoritos`} aria-pressed={favorites.includes(m.id)} title={favorites.includes(m.id) ? "Remover dos favoritos" : "Salvar nos favoritos"} className={`absolute right-3 top-3 z-10 rounded-md p-1.5 ${favorites.includes(m.id) ? "text-warn" : "text-muted-foreground hover:bg-accent hover:text-foreground"}`}>
+                  <Star className={`h-5 w-5 ${favorites.includes(m.id) ? "fill-current" : ""}`} />
+                </button>
+                <a href={`https://polymarket.com/market/${m.slug}`} target="_blank" rel="noreferrer" className="flex flex-col gap-3 p-4 pr-12 md:flex-row md:items-center">
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2 text-xs">
                     <span className={`rounded px-2 py-0.5 font-semibold ${verdictCls[m.verdict]}`}>{m.verdict}</span>
@@ -192,7 +226,8 @@ function Index() {
                   <div><div className="text-muted-foreground">Liquidez</div><div className="font-semibold">{money(m.liquidity)}</div>
                     <div className="mt-1 h-1 rounded bg-bad/15"><div className="h-1 rounded bg-good" style={{ width: `${Math.min(100, m.liquidity / 5000)}%` }} /></div></div>
                 </div>
-              </a>);
+                </a>
+              </div>);
           })}
           {list.length === 0 && <p className="py-10 text-center text-sm text-muted-foreground">{emptyNote}</p>}
         </section>

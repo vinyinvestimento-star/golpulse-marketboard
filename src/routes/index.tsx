@@ -1,5 +1,5 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { RefreshCw, Search, Radio, Star } from "lucide-react";
 import { getLiveScores, getMarkets, type LiveMatch, type Market } from "@/lib/markets.functions";
 import { findLiveMatch } from "@/lib/live";
@@ -49,6 +49,8 @@ function Index() {
   const [busy, setBusy] = useState(false);
   const [favorites, setFavorites] = useState<string[]>([]);
   const [showFavorites, setShowFavorites] = useState(false);
+  const marketListRef = useRef<HTMLElement>(null);
+  const hasTrackedMarketView = useRef(false);
 
   useEffect(() => {
     setFavorites(readFavorites(window.localStorage));
@@ -131,6 +133,20 @@ function Index() {
   }, [all, q, side, verdict, sort, showFavorites, favorites]);
   const count = (v: Verdict) => all.filter((m) => m.verdict === v).length;
   const favoriteLiveCount = all.filter((m) => favorites.includes(m.id)).length;
+  const firstVisibleMarketId = list.find((m) => lmById.has(m.id))?.id;
+
+  useEffect(() => {
+    const section = marketListRef.current;
+    if (!section || !firstVisibleMarketId || hasTrackedMarketView.current) return;
+    const observer = new IntersectionObserver((entries) => {
+      if (hasTrackedMarketView.current || !entries.some((entry) => entry.isIntersecting)) return;
+      hasTrackedMarketView.current = true;
+      window.__lovableEvents?.track?.("project.live_scored_market_viewed");
+      observer.disconnect();
+    });
+    observer.observe(section);
+    return () => observer.disconnect();
+  }, [firstVisibleMarketId]);
 
   const emptyNote = showFavorites
     ? favorites.length === 0
@@ -217,7 +233,7 @@ function Index() {
           </select>
         </section>
 
-        <section className="space-y-2">
+        <section ref={marketListRef} className="space-y-2">
           {list.map((m) => {
             const lm = lmById.get(m.id);
             const odd = m.pickPrice > 0 ? (1 / m.pickPrice).toFixed(2) : "—";

@@ -1,6 +1,19 @@
 {
   "schema_version": 1,
   "events": {
+    "project.live_scored_market_viewed": {
+      "event_schema_version": 1,
+      "description": "A visitor brought at least one live market with an analysis score and matching live match score into view; emitted at most once per page load.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      }
+    },
     "project.market_filter_selected": {
       "event_schema_version": 1,
       "description": "A visitor selected a live-market verdict, BACK/LAY, or all/favorites list filter.",

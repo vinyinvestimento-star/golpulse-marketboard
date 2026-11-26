@@ -1,33 +1,33 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { queryOptions, useQuery, useSuspenseQuery } from "@tanstack/react-query";
+import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { RefreshCw, Search, Radio } from "lucide-react";
-import { getLiveScores, getMarkets, type LiveMatch } from "@/lib/markets.functions";
+import { getLiveScores, getMarkets, type LiveMatch, type Market } from "@/lib/markets.functions";
+import { findLiveMatch } from "@/lib/live";
 import { analyze, money, type Verdict } from "@/lib/scoring";
-
-const marketsQuery = queryOptions({ queryKey: ["markets"], queryFn: () => getMarkets() });
-const liveQuery = queryOptions({ queryKey: ["live"], queryFn: () => getLiveScores() });
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "GolBot — Análise de Entrada no Futebol | Polymarket + iSports" },
-      { name: "description", content: "Mercados abertos de futebol da Polymarket com score de entrada e placares ao vivo da iSports." },
-      { property: "og:title", content: "GolBot — Análise de Entrada no Futebol" },
-      { property: "og:description", content: "Score de entrada, liquidez, spread e placares ao vivo via iSports." },
+      { title: "GolBot — Só Jogos ao Vivo | Polymarket + iSports" },
+      { name: "description", content: "Só jogos ao vivo: mercados de futebol da Polymarket casados com o placar da iSports, com score de entrada, BACK/LAY e preços em tempo real." },
+      { property: "og:title", content: "GolBot — Só Jogos ao Vivo" },
+      { property: "og:description", content: "Mercados da Polymarket que estão em jogo agora, com placar iSports e score de entrada." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
-  loader: ({ context }) => context.queryClient.ensureQueryData(marketsQuery),
+  loader: async () => {
+    const [markets, live] = await Promise.all([getMarkets(), getLiveScores()]);
+    const now = Date.now();
+    const rows: { m: Market; lm: LiveMatch }[] = [];
+    for (const m of markets) {
+      const lm = findLiveMatch(m, live.matches, now);
+      if (lm) rows.push({ m, lm });
+    }
+    return { rows, live };
+  },
   component: Index,
 });
-
-const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\b(fc|cf|sc|ca|afc|jk|sfp)\b/g, "").trim();
-function findLive(q: string, live: LiveMatch[]) {
-  const t = norm(q);
-  return live.find((m) => [m.home, m.away].some((n) => { const k = norm(n); return k.length > 3 && t.includes(k); }));
-}
 
 const verdictCls: Record<Verdict, string> = {
   "Entrada Forte": "bg-good/15 text-good",
@@ -36,8 +36,8 @@ const verdictCls: Record<Verdict, string> = {
 };
 
 function Index() {
-  const { data, refetch, isFetching } = useSuspenseQuery(marketsQuery);
-  const live = useQuery({ ...liveQuery, refetchInterval: 60000, staleTime: 55000 });
+  const { rows, live } = Route.useLoaderData();
+  const router = useRouter();
   const [q, setQ] = useState("");
   const [side, setSide] = useState<"Todos" | "BACK" | "LAY">("Todos");
   const [verdict, setVerdict] = useState<Verdict | "all">("all");
@@ -45,9 +45,14 @@ function Index() {
 
   const [livePx, setLivePx] = useState<Record<string, { bid: number; ask: number }>>({});
   const [wsOn, setWsOn] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  const liveMatches = live.matches;
+
+  const wsIds = useMemo(() => rows.map((r) => r.m.tokenIds[0]).filter(Boolean).join(","), [rows]);
   useEffect(() => {
-    const ids = data.flatMap((m) => m.tokenIds.slice(0, 1));
-    if (!ids.length) return;
+    if (!wsIds) return;
+    const ids = wsIds.split(",");
     const ws = new WebSocket("wss://ws-subscriptions-clob.polymarket.com/ws/market");
     let ping: ReturnType<typeof setInterval>;
     ws.onopen = () => {
@@ -77,14 +82,30 @@ function Index() {
       } catch { /* ignore */ }
     };
     return () => { clearInterval(ping); ws.close(); };
-  }, [data]);
+  }, [wsIds]);
 
-  const all = useMemo(() => data.map((m) => {
+  const refresh = async () => {
+    setBusy(true);
+    try {
+      await router.invalidate();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  useEffect(() => {
+    const t = setInterval(() => { void router.invalidate(); }, 60000);
+    return () => clearInterval(t);
+  }, [router]);
+
+  const all = useMemo(() => rows.map(({ m }) => {
     const lp = m.tokenIds[0] ? livePx[m.tokenIds[0]] : undefined;
     if (!lp) return analyze(m);
     const yes = (lp.bid + lp.ask) / 2;
     return analyze({ ...m, prices: [yes, 1 - yes], spread: lp.ask - lp.bid });
-  }), [data, livePx]);
+  }), [rows, livePx]);
+  const lmById = useMemo(() => new Map(rows.map((r) => [r.m.id, r.lm])), [rows]);
+
   const list = useMemo(() => {
     let l = all.filter((m) => m.question.toLowerCase().includes(q.toLowerCase()));
     if (side !== "Todos") l = l.filter((m) => m.side === side);
@@ -93,28 +114,34 @@ function Index() {
     return [...l].sort((a, b) => (sort === "date" ? (a.date ?? "").localeCompare(b.date ?? "") : (b[key] as number) - (a[key] as number)));
   }, [all, q, side, verdict, sort]);
   const count = (v: Verdict) => all.filter((m) => m.verdict === v).length;
-  const liveMatches = live.data?.matches ?? [];
+
+  const emptyNote = !live.configured
+    ? "Adicione sua chave da iSports para ver os jogos ao vivo."
+    : live.error
+      ? `iSports: ${live.error}`
+      : liveMatches.length === 0
+        ? "Nenhum jogo ao vivo agora."
+        : "Nenhum mercado aberto para os jogos ao vivo.";
 
   return (
     <div className="min-h-screen bg-background text-foreground">
       <header className="border-b border-border bg-card">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4">
           <div>
-            <div className="flex items-center gap-2"><span className="text-lg font-bold">GolBot</span><span className="rounded bg-primary/10 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-primary">POLYMARKET × iSPORTS</span></div>
-            <p className="text-xs text-muted-foreground">Bot de análise de entrada em mercados abertos de futebol</p>
+            <div className="flex items-center gap-2"><span className="text-lg font-bold">GolBot</span><span className="rounded bg-primary/10 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-primary">SÓ AO VIVO</span></div>
+            <p className="text-xs text-muted-foreground">Mercados da Polymarket que estão em jogo agora, com placar da iSports</p>
           </div>
-          <button onClick={() => { refetch(); live.refetch(); }} className="flex shrink-0 items-center gap-2 whitespace-nowrap rounded-md border border-border bg-card px-3 py-2 text-xs font-medium shadow-sm hover:bg-accent">
-            <span className={`h-2 w-2 rounded-full ${wsOn ? "bg-good animate-pulse" : "bg-muted-foreground"}`} title="WebSocket" /><span className="hidden sm:inline">{wsOn ? "Preços ao vivo" : "Offline"}</span> <RefreshCw className={`h-4 w-4 ${isFetching ? "animate-spin" : ""}`} /> Atualizar
+          <button onClick={() => { void refresh(); }} className="flex shrink-0 items-center gap-2 whitespace-nowrap rounded-md border border-border bg-card px-3 py-2 text-xs font-medium shadow-sm hover:bg-accent">
+            <span className={`h-2 w-2 rounded-full ${wsOn ? "bg-good animate-pulse" : "bg-muted-foreground"}`} title="WebSocket" /><span className="hidden sm:inline">{wsOn ? "Preços ao vivo" : "Offline"}</span> <RefreshCw className={`h-4 w-4 ${busy ? "animate-spin" : ""}`} /> Atualizar
           </button>
         </div>
       </header>
 
       <main className="mx-auto max-w-6xl space-y-4 px-5 py-5">
         <section className="border-b border-border pb-4">
-          <div className="mb-2 flex items-center gap-2 text-sm font-semibold"><Radio className="h-4 w-4 text-primary" /> Placar ao vivo — iSports</div>
-          {!live.data ? <p className="text-xs text-muted-foreground">Carregando placares…</p>
-            : !live.data.configured ? <p className="text-xs text-muted-foreground">Adicione sua chave da iSports para ver placares ao vivo.</p>
-            : live.data.error ? <p className="text-xs text-bad">iSports: {live.data.error}</p>
+          <div className="mb-2 flex items-center gap-2 text-sm font-semibold"><Radio className="h-4 w-4 text-primary" /> Em campo agora — iSports</div>
+          {!live.configured ? <p className="text-xs text-muted-foreground">Adicione sua chave da iSports para ver placares ao vivo.</p>
+            : live.error ? <p className="text-xs text-bad">iSports: {live.error}</p>
             : liveMatches.length === 0 ? <p className="text-xs text-muted-foreground">Nenhum jogo ao vivo agora.</p>
             : <div className="flex gap-2 overflow-x-auto pb-1">{liveMatches.slice(0, 30).map((m) => (
                 <div key={m.id} className="min-w-52 rounded-md border border-border bg-card px-3 py-2 text-xs">
@@ -125,7 +152,7 @@ function Index() {
         </section>
 
         <section className="grid grid-cols-2 gap-2 md:grid-cols-4">
-          {([["all", "Analisados", all.length, "text-foreground"], ["Entrada Forte", "Entrada Forte", count("Entrada Forte"), "text-good"], ["Observar", "Observar", count("Observar"), "text-warn"], ["Evitar", "Evitar", count("Evitar"), "text-bad"]] as const).map(([k, label, n, c]) => (
+          {([["all", "Em jogo", all.length, "text-foreground"], ["Entrada Forte", "Entrada Forte", count("Entrada Forte"), "text-good"], ["Observar", "Observar", count("Observar"), "text-warn"], ["Evitar", "Evitar", count("Evitar"), "text-bad"]] as const).map(([k, label, n, c]) => (
             <button key={k} onClick={() => setVerdict(k)} className={`rounded-lg border bg-card p-4 text-left ${verdict === k ? "border-primary ring-1 ring-primary" : "border-border"}`}>
               <div className="text-xs text-muted-foreground">{label}</div><div className={`text-xl font-semibold ${c}`}>{n}</div>
             </button>))}
@@ -133,7 +160,7 @@ function Index() {
 
         <section className="flex flex-wrap gap-2">
           <div className="relative min-w-60 flex-1"><Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filtrar time, campeonato ou mercado..." className="h-9 w-full rounded-md border border-border bg-card pl-9 pr-3 text-sm outline-none focus:border-primary" /></div>
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filtrar entre os jogos ao vivo..." className="h-9 w-full rounded-md border border-border bg-card pl-9 pr-3 text-sm outline-none focus:border-primary" /></div>
           <div className="flex rounded-md border border-border bg-card p-0.5">{(["Todos", "BACK", "LAY"] as const).map((s) => (
             <button key={s} onClick={() => setSide(s)} className={`rounded px-3 text-xs ${side === s ? "bg-accent font-medium" : "text-muted-foreground"}`}>{s}</button>))}</div>
           <select value={sort} onChange={(e) => setSort(e.target.value)} className="h-9 rounded-md border border-border bg-card px-3 text-sm">
@@ -143,7 +170,7 @@ function Index() {
 
         <section className="space-y-2">
           {list.map((m) => {
-            const lm = findLive(m.question, liveMatches);
+            const lm = lmById.get(m.id);
             const odd = m.pickPrice > 0 ? (1 / m.pickPrice).toFixed(2) : "—";
             const pct = (p?: number) => (p == null ? "—" : `${Math.round(p * 100)}%`);
             return (
@@ -167,7 +194,7 @@ function Index() {
                 </div>
               </a>);
           })}
-          {list.length === 0 && <p className="py-10 text-center text-sm text-muted-foreground">Nenhum mercado encontrado.</p>}
+          {list.length === 0 && <p className="py-10 text-center text-sm text-muted-foreground">{emptyNote}</p>}
         </section>
       </main>
     </div>

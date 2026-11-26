@@ -24,7 +24,10 @@ export type LiveMatch = {
   awayScore: number;
   status: number;
   minute: string;
+  kickoff: number;
 };
+
+export type LiveScores = { configured: boolean; error?: string; matches: LiveMatch[] };
 
 function parseArr(v: unknown): string[] {
   if (Array.isArray(v)) return v.map(String);
@@ -88,6 +91,7 @@ export const getLiveScores = createServerFn({ method: "GET" }).handler(
           homeScore: Number(d["homeScore"] ?? 0),
           awayScore: Number(d["awayScore"] ?? 0),
           status: Number(d["status"]),
+          kickoff: Number(d["matchTime"] ?? 0) * 1000,
           minute: ({ 1: "1º tempo", 2: "Intervalo", 3: "2º tempo", 4: "Prorrogação" } as Record<number, string>)[Number(d["status"])] ?? "",
         }));
       const value = { configured: true, matches };

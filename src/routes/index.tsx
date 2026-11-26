@@ -174,26 +174,45 @@ function Index() {
 
         <section className="grid grid-cols-2 gap-2 md:grid-cols-4">
           {([["all", "Em jogo", all.length, "text-foreground"], ["Entrada Forte", "Entrada Forte", count("Entrada Forte"), "text-good"], ["Observar", "Observar", count("Observar"), "text-warn"], ["Evitar", "Evitar", count("Evitar"), "text-bad"]] as const).map(([k, label, n, c]) => (
-            <button key={k} onClick={() => setVerdict(k)} className={`rounded-lg border bg-card p-4 text-left ${verdict === k ? "border-primary ring-1 ring-primary" : "border-border"}`}>
+            <button key={k} onClick={() => {
+              setVerdict(k);
+              window.__lovableEvents?.track?.("project.market_filter_selected", { filter_type: "verdict", filter_value: k });
+            }} className={`rounded-lg border bg-card p-4 text-left ${verdict === k ? "border-primary ring-1 ring-primary" : "border-border"}`}>
               <div className="text-xs text-muted-foreground">{label}</div><div className={`text-xl font-semibold ${c}`}>{n}</div>
             </button>))}
         </section>
 
         <section aria-label="Listas de mercados" className="flex gap-2">
-          <button onClick={() => setShowFavorites(false)} aria-pressed={!showFavorites} className={`flex h-9 items-center gap-2 rounded-md border px-3 text-sm font-medium ${!showFavorites ? "border-primary bg-primary/10 text-primary" : "border-border bg-card text-muted-foreground hover:bg-accent"}`}>
+          <button onClick={() => {
+            setShowFavorites(false);
+            window.__lovableEvents?.track?.("project.market_filter_selected", { filter_type: "list", filter_value: "all" });
+          }} aria-pressed={!showFavorites} className={`flex h-9 items-center gap-2 rounded-md border px-3 text-sm font-medium ${!showFavorites ? "border-primary bg-primary/10 text-primary" : "border-border bg-card text-muted-foreground hover:bg-accent"}`}>
             Todos ao vivo <span className="rounded bg-background px-1.5 font-mono text-xs">{all.length}</span>
           </button>
-          <button onClick={() => setShowFavorites(true)} aria-pressed={showFavorites} className={`flex h-9 items-center gap-2 rounded-md border px-3 text-sm font-medium ${showFavorites ? "border-primary bg-primary/10 text-primary" : "border-border bg-card text-muted-foreground hover:bg-accent"}`}>
+          <button onClick={() => {
+            setShowFavorites(true);
+            window.__lovableEvents?.track?.("project.market_filter_selected", { filter_type: "list", filter_value: "favorites" });
+          }} aria-pressed={showFavorites} className={`flex h-9 items-center gap-2 rounded-md border px-3 text-sm font-medium ${showFavorites ? "border-primary bg-primary/10 text-primary" : "border-border bg-card text-muted-foreground hover:bg-accent"}`}>
             <Star className={`h-4 w-4 ${showFavorites ? "fill-current" : ""}`} /> Favoritos <span className="rounded bg-background px-1.5 font-mono text-xs">{favoriteLiveCount}</span>
           </button>
         </section>
 
         <section className="flex flex-wrap gap-2">
           <div className="relative min-w-60 flex-1"><Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filtrar entre os jogos ao vivo..." className="h-9 w-full rounded-md border border-border bg-card pl-9 pr-3 text-sm outline-none focus:border-primary" /></div>
+            <input value={q} onChange={(e) => {
+              const value = e.target.value;
+              setQ(value);
+              window.__lovableEvents?.track?.("project.market_search_used", { query_length: value.trim().length, is_empty: value.trim().length === 0 });
+            }} placeholder="Filtrar entre os jogos ao vivo..." className="h-9 w-full rounded-md border border-border bg-card pl-9 pr-3 text-sm outline-none focus:border-primary" /></div>
           <div className="flex rounded-md border border-border bg-card p-0.5">{(["Todos", "BACK", "LAY"] as const).map((s) => (
-            <button key={s} onClick={() => setSide(s)} className={`rounded px-3 text-xs ${side === s ? "bg-accent font-medium" : "text-muted-foreground"}`}>{s}</button>))}</div>
-          <select value={sort} onChange={(e) => setSort(e.target.value)} className="h-9 rounded-md border border-border bg-card px-3 text-sm">
+            <button key={s} onClick={() => {
+              setSide(s);
+              window.__lovableEvents?.track?.("project.market_filter_selected", { filter_type: "side", filter_value: s });
+            }} className={`rounded px-3 text-xs ${side === s ? "bg-accent font-medium" : "text-muted-foreground"}`}>{s}</button>))}</div>
+          <select value={sort} onChange={(e) => {
+            setSort(e.target.value);
+            window.__lovableEvents?.track?.("project.market_sort_selected", { sort_by: e.target.value });
+          }} className="h-9 rounded-md border border-border bg-card px-3 text-sm">
             <option value="score">Melhor Score</option><option value="v24">Maior Vol. 24h</option><option value="liq">Maior Liquidez</option><option value="vol">Maior Vol. Total</option><option value="date">Data do Jogo</option>
           </select>
         </section>

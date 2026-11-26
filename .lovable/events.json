@@ -1,0 +1,96 @@
+{
+  "schema_version": 1,
+  "events": {
+    "project.market_filter_selected": {
+      "event_schema_version": 1,
+      "description": "A visitor selected a live-market verdict, BACK/LAY, or all/favorites list filter.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "filter_type": {
+            "enum": [
+              "verdict",
+              "side",
+              "list"
+            ],
+            "type": "string"
+          },
+          "filter_value": {
+            "enum": [
+              "all",
+              "Entrada Forte",
+              "Observar",
+              "Evitar",
+              "Todos",
+              "BACK",
+              "LAY",
+              "favorites"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "filter_type",
+          "filter_value"
+        ],
+        "type": "object"
+      }
+    },
+    "project.market_search_used": {
+      "event_schema_version": 1,
+      "description": "A visitor edited the live-market search. Only the trimmed query length and whether it is empty are collected, never the search text.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "is_empty": {
+            "type": "boolean"
+          },
+          "query_length": {
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "query_length",
+          "is_empty"
+        ],
+        "type": "object"
+      }
+    },
+    "project.market_sort_selected": {
+      "event_schema_version": 1,
+      "description": "A visitor changed how live markets are sorted.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "sort_by": {
+            "enum": [
+              "score",
+              "v24",
+              "liq",
+              "vol",
+              "date"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "sort_by"
+        ],
+        "type": "object"
+      }
+    }
+  }
+}

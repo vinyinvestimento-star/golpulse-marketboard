@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { queryOptions, useQuery, useSuspenseQuery } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { RefreshCw, Search, Radio } from "lucide-react";
 import { getLiveScores, getMarkets, type LiveMatch } from "@/lib/markets.functions";
 import { analyze, money, type Verdict } from "@/lib/scoring";
@@ -43,7 +43,48 @@ function Index() {
   const [verdict, setVerdict] = useState<Verdict | "all">("all");
   const [sort, setSort] = useState("score");
 
-  const all = useMemo(() => data.map(analyze), [data]);
+  const [livePx, setLivePx] = useState<Record<string, { bid: number; ask: number }>>({});
+  const [wsOn, setWsOn] = useState(false);
+  useEffect(() => {
+    const ids = data.flatMap((m) => m.tokenIds.slice(0, 1));
+    if (!ids.length) return;
+    const ws = new WebSocket("wss://ws-subscriptions-clob.polymarket.com/ws/market");
+    let ping: ReturnType<typeof setInterval>;
+    ws.onopen = () => {
+      setWsOn(true);
+      ws.send(JSON.stringify({ assets_ids: ids, type: "market" }));
+      ping = setInterval(() => ws.readyState === 1 && ws.send("PING"), 10000);
+    };
+    ws.onclose = () => setWsOn(false);
+    ws.onmessage = (ev) => {
+      if (typeof ev.data !== "string" || ev.data === "PONG") return;
+      try {
+        const msgs = [JSON.parse(ev.data)].flat() as Record<string, unknown>[];
+        const upd: Record<string, { bid: number; ask: number }> = {};
+        for (const m of msgs) {
+          if (m["event_type"] === "price_change") {
+            for (const c of (m["price_changes"] as Record<string, string>[]) ?? []) {
+              const bid = Number(c["best_bid"]), ask = Number(c["best_ask"]);
+              if (c["asset_id"] && bid > 0 && ask > 0) upd[c["asset_id"]] = { bid, ask };
+            }
+          } else if (m["event_type"] === "book") {
+            const bids = (m["bids"] as { price: string }[]) ?? [], asks = (m["asks"] as { price: string }[]) ?? [];
+            const bid = Math.max(0, ...bids.map((b) => Number(b.price))), ask = Math.min(1, ...asks.map((a) => Number(a.price)));
+            if (bid > 0 && ask < 1) upd[String(m["asset_id"])] = { bid, ask };
+          }
+        }
+        if (Object.keys(upd).length) setLivePx((p) => ({ ...p, ...upd }));
+      } catch { /* ignore */ }
+    };
+    return () => { clearInterval(ping); ws.close(); };
+  }, [data]);
+
+  const all = useMemo(() => data.map((m) => {
+    const lp = m.tokenIds[0] ? livePx[m.tokenIds[0]] : undefined;
+    if (!lp) return analyze(m);
+    const yes = (lp.bid + lp.ask) / 2;
+    return analyze({ ...m, prices: [yes, 1 - yes], spread: lp.ask - lp.bid });
+  }), [data, livePx]);
   const list = useMemo(() => {
     let l = all.filter((m) => m.question.toLowerCase().includes(q.toLowerCase()));
     if (side !== "Todos") l = l.filter((m) => m.side === side);
@@ -63,7 +104,7 @@ function Index() {
             <p className="text-xs text-muted-foreground">Bot de análise de entrada em mercados abertos de futebol</p>
           </div>
           <button onClick={() => { refetch(); live.refetch(); }} className="flex items-center gap-2 rounded-md border border-border bg-card px-3 py-2 text-xs font-medium shadow-sm hover:bg-accent">
-            <RefreshCw className={`h-4 w-4 ${isFetching ? "animate-spin" : ""}`} /> Atualizar
+            <span className={`h-2 w-2 rounded-full ${wsOn ? "bg-good animate-pulse" : "bg-muted-foreground"}`} title="WebSocket" />{wsOn ? "Preços ao vivo" : "Offline"} <RefreshCw className={`h-4 w-4 ${isFetching ? "animate-spin" : ""}`} /> Atualizar
           </button>
         </div>
       </header>

@@ -12,6 +12,7 @@ export type Market = {
   liquidity: number;
   date: string | null;
   gameStart: string | null;
+  tokenIds: string[];
 };
 
 export type LiveMatch = {
@@ -56,6 +57,7 @@ export const getMarkets = createServerFn({ method: "GET" }).handler(async (): Pr
     liquidity: Number(m["liquidityNum"] ?? m["liquidity"] ?? 0),
     date: (m["gameStartTime"] as string) ?? (m["endDate"] as string) ?? null,
     gameStart: (m["gameStartTime"] as string) ?? null,
+    tokenIds: parseArr(m["clobTokenIds"]),
   }));
 });
 

@@ -37,7 +37,7 @@ const verdictCls: Record<Verdict, string> = {
 
 function Index() {
   const { data, refetch, isFetching } = useSuspenseQuery(marketsQuery);
-  const live = useQuery({ ...liveQuery, refetchInterval: 30000 });
+  const live = useQuery({ ...liveQuery, refetchInterval: 60000, staleTime: 55000 });
   const [q, setQ] = useState("");
   const [side, setSide] = useState<"Todos" | "BACK" | "LAY">("Todos");
   const [verdict, setVerdict] = useState<Verdict | "all">("all");

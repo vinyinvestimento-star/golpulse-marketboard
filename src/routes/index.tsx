@@ -103,8 +103,8 @@ function Index() {
             <div className="flex items-center gap-2"><span className="text-lg font-bold">GolBot</span><span className="rounded bg-primary/10 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-primary">POLYMARKET × iSPORTS</span></div>
             <p className="text-xs text-muted-foreground">Bot de análise de entrada em mercados abertos de futebol</p>
           </div>
-          <button onClick={() => { refetch(); live.refetch(); }} className="flex items-center gap-2 rounded-md border border-border bg-card px-3 py-2 text-xs font-medium shadow-sm hover:bg-accent">
-            <span className={`h-2 w-2 rounded-full ${wsOn ? "bg-good animate-pulse" : "bg-muted-foreground"}`} title="WebSocket" />{wsOn ? "Preços ao vivo" : "Offline"} <RefreshCw className={`h-4 w-4 ${isFetching ? "animate-spin" : ""}`} /> Atualizar
+          <button onClick={() => { refetch(); live.refetch(); }} className="flex shrink-0 items-center gap-2 whitespace-nowrap rounded-md border border-border bg-card px-3 py-2 text-xs font-medium shadow-sm hover:bg-accent">
+            <span className={`h-2 w-2 rounded-full ${wsOn ? "bg-good animate-pulse" : "bg-muted-foreground"}`} title="WebSocket" /><span className="hidden sm:inline">{wsOn ? "Preços ao vivo" : "Offline"}</span> <RefreshCw className={`h-4 w-4 ${isFetching ? "animate-spin" : ""}`} /> Atualizar
           </button>
         </div>
       </header>

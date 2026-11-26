@@ -61,15 +61,19 @@ export const getMarkets = createServerFn({ method: "GET" }).handler(async (): Pr
   }));
 });
 
+let cache: { at: number; value: { configured: boolean; matches: LiveMatch[] } } | undefined;
+
 export const getLiveScores = createServerFn({ method: "GET" }).handler(
   async (): Promise<{ configured: boolean; error?: string; matches: LiveMatch[] }> => {
     const key = process.env["ISPORTS_API_KEY"];
     if (!key) return { configured: false, matches: [] };
+    if (cache && Date.now() - cache.at < 60000) return cache.value;
     try {
       const res = await fetch(
         `http://api.isportsapi.com/sport/football/livescores?api_key=${encodeURIComponent(key)}`,
       );
       const json = (await res.json()) as { code?: number; message?: string; data?: Record<string, unknown>[] };
+      if (json.code !== 0 && cache) return cache.value;
       if (json.code !== 0) return { configured: true, error: json.message ?? "Erro iSports", matches: [] };
       const matches = (json.data ?? [])
         .filter((d) => {
@@ -84,9 +88,11 @@ export const getLiveScores = createServerFn({ method: "GET" }).handler(
           homeScore: Number(d["homeScore"] ?? 0),
           awayScore: Number(d["awayScore"] ?? 0),
           status: Number(d["status"]),
-          minute: String(d["extraExplain"] ?? ""),
+          minute: ({ 1: "1º tempo", 2: "Intervalo", 3: "2º tempo", 4: "Prorrogação" } as Record<number, string>)[Number(d["status"])] ?? "",
         }));
-      return { configured: true, matches };
+      const value = { configured: true, matches };
+      cache = { at: Date.now(), value };
+      return value;
     } catch (e) {
       return { configured: true, error: e instanceof Error ? e.message : "Falha", matches: [] };
     }

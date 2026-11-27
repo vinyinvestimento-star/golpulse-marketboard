@@ -1,4 +1,5 @@
-import { createServerFn, getRequest } from "@tanstack/react-start";
+import { createServerFn } from "@tanstack/react-start";
+import { getRequest } from "@tanstack/react-start/server";
 import { summarizeLiveMarketContext } from "./market-summary.server";
 import type { MarketSummaryResponse } from "./market-summary.types";
 

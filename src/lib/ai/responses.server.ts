@@ -21,7 +21,7 @@ export function createResponsesCall(
   });
   const result = streamText({
     model: provider.responses(config.model),
-    instructions,
+    ...(instructions !== undefined ? { instructions } : {}),
     messages,
     abortSignal: request.signal,
     maxOutputTokens: 1200,

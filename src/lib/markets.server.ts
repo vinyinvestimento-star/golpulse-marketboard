@@ -13,13 +13,31 @@ function parseArr(v: unknown): string[] {
   return [];
 }
 
-export async function fetchPolymarketMarkets(): Promise<Market[]> {
-  const res = await fetch(
-    "https://gamma-api.polymarket.com/markets?closed=false&active=true&tag_id=100350&limit=100&order=volume24hr&ascending=false",
-  );
-  if (!res.ok) throw new Error(`Polymarket ${res.status}`);
-  const raw = (await res.json()) as Record<string, unknown>[];
-  return raw.map((m) => ({
+const MARKET_PAGE_SIZE = 50;
+let marketCache: { at: number; value: Market[] } | undefined;
+let marketsInFlight: Promise<Market[]> | undefined;
+
+async function fetchAllMarketPages(): Promise<Market[]> {
+  const raw = new Map<string, Record<string, unknown>>();
+  let cursor: string | null = null;
+  do {
+    const after = cursor ? `&after_cursor=${encodeURIComponent(cursor)}` : "";
+    const res = await fetch(
+      `https://gamma-api.polymarket.com/events/keyset?closed=false&active=true&live=true&tag_id=100350&limit=${MARKET_PAGE_SIZE}&order=id&ascending=true${after}`,
+    );
+    if (!res.ok) throw new Error(`Polymarket ${res.status}`);
+    const page = (await res.json()) as { events: { markets?: Record<string, unknown>[] }[]; next_cursor?: string | null };
+    for (const event of page.events) {
+      for (const m of event.markets ?? []) {
+        if (m["closed"] === true || m["active"] === false) continue;
+        raw.set(String(m["id"]), m);
+      }
+    }
+    const nextCursor = page.next_cursor ?? null;
+    if (nextCursor && nextCursor === cursor) throw new Error("Polymarket: paginação não avançou");
+    cursor = nextCursor;
+  } while (cursor);
+  return [...raw.values()].map((m) => ({
     id: String(m["id"]),
     question: String(m["question"] ?? ""),
     slug: String(m["slug"] ?? ""),
@@ -33,6 +51,20 @@ export async function fetchPolymarketMarkets(): Promise<Market[]> {
     gameStart: (m["gameStartTime"] as string) ?? null,
     tokenIds: parseArr(m["clobTokenIds"]),
   }));
+}
+
+export async function fetchPolymarketMarkets(): Promise<Market[]> {
+  if (marketCache && Date.now() - marketCache.at < 60000) return marketCache.value;
+  if (marketsInFlight) return marketsInFlight;
+  marketsInFlight = fetchAllMarketPages().then((value) => {
+    marketCache = { at: Date.now(), value };
+    return value;
+  });
+  try {
+    return await marketsInFlight;
+  } finally {
+    marketsInFlight = undefined;
+  }
 }
 
 let cache: { at: number; value: LiveScores } | undefined;

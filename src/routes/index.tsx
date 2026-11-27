@@ -180,7 +180,7 @@ function Index() {
           {!live.configured ? <p className="text-xs text-muted-foreground">Adicione sua chave da iSports para ver placares ao vivo.</p>
             : live.error ? <p className="text-xs text-bad">iSports: {live.error}</p>
             : liveMatches.length === 0 ? <p className="text-xs text-muted-foreground">Nenhum jogo ao vivo agora.</p>
-            : <div className="flex gap-2 overflow-x-auto pb-1">{liveMatches.slice(0, 30).map((m) => (
+            : <div className="flex gap-2 overflow-x-auto pb-1">{liveMatches.map((m) => (
                 <div key={m.id} className="min-w-52 rounded-md border border-border bg-card px-3 py-2 text-xs">
                   <div className="truncate text-[10px] text-muted-foreground">{m.league} {m.minute && `· ${m.minute}`}</div>
                   <div className="flex justify-between font-medium"><span className="truncate">{m.home}</span><span className="font-mono">{m.homeScore}</span></div>

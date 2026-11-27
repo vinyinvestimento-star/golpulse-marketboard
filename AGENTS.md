@@ -28,3 +28,5 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+- Fetch open markets from all live football event pages via Gamma keyset cursors, deduplicate IDs, and share a short-lived cache/in-flight request; confirm fixtures against iSports before display so top-volume limits do not hide live markets.

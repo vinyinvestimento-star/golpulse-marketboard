@@ -4,7 +4,7 @@ import { RefreshCw, Search, Radio, Star } from "lucide-react";
 import { getLiveScores, getMarkets, type LiveMatch, type Market } from "@/lib/markets.functions";
 import { findLiveMatch } from "@/lib/live";
 import { readFavorites, writeFavorites } from "@/lib/favorites";
-import { analyze, money, type Verdict } from "@/lib/scoring";
+import { analyze, money, simulateEntry, type Verdict } from "@/lib/scoring";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -123,6 +123,8 @@ function Index() {
   }), [rows, livePx]);
   const lmById = useMemo(() => new Map(rows.map((r) => [r.m.id, r.lm])), [rows]);
   const [selectedMatchId, setSelectedMatchId] = useState<string | null>(null);
+  const [selectedMarketId, setSelectedMarketId] = useState<string | null>(null);
+  const [stake, setStake] = useState("10");
   const radarMatches = useMemo(() => {
     const n = new Map<string, number>();
     for (const r of rows) n.set(r.lm.id, (n.get(r.lm.id) ?? 0) + 1);
@@ -133,6 +135,8 @@ function Index() {
     () => all.filter((m) => lmById.get(m.id)?.id === selectedMatch?.id).sort((a, b) => b.score - a.score),
     [all, lmById, selectedMatch],
   );
+  const pickedMarket = selectedMarkets.find((m) => m.id === selectedMarketId) ?? selectedMarkets[0];
+  const sim = pickedMarket ? simulateEntry(Number(stake.replace(",", ".")), pickedMarket.pickPrice) : null;
 
   const list = useMemo(() => {
     let l = all.filter((m) => m.question.toLowerCase().includes(q.toLowerCase()));
@@ -294,7 +298,7 @@ function Index() {
             <div className="mt-4 mb-2 text-xs font-semibold uppercase text-muted-foreground">Score do bot</div>
             {selectedMarkets.length === 0 ? <p className="text-xs text-muted-foreground">Nenhum mercado aberto na Polymarket para esta partida.</p>
               : <div className="space-y-2">{selectedMarkets.map((m) => (
-                  <a key={m.id} href={`https://polymarket.com/market/${m.slug}`} target="_blank" rel="noreferrer" className="block rounded-md border border-border p-3 hover:border-primary/50">
+                  <button key={m.id} onClick={() => setSelectedMarketId(m.id)} aria-pressed={pickedMarket?.id === m.id} className={`block w-full rounded-md border p-3 text-left ${pickedMarket?.id === m.id ? "border-primary ring-1 ring-primary" : "border-border hover:border-primary/50"}`}>
                     <div className="flex flex-wrap items-center gap-2 text-[11px]">
                       <span className={`rounded px-1.5 py-0.5 font-semibold ${verdictCls[m.verdict]}`}>{m.verdict}</span>
                       <span className={`rounded px-1.5 py-0.5 font-semibold ${m.side === "BACK" ? "bg-primary/10 text-primary" : "bg-lay/15 text-lay"}`}>{m.side}</span>
@@ -302,7 +306,33 @@ function Index() {
                     </div>
                     <div className="mt-1 text-sm font-medium">{m.question}</div>
                     <div className="mt-1 font-mono text-[11px] text-muted-foreground">{m.pick} {m.pickPrice > 0 ? (1 / m.pickPrice).toFixed(2) : "—"}x · Vol. 24h {money(m.volume24h)}</div>
-                  </a>))}</div>}
+                  </button>))}</div>}
+            {pickedMarket && <div className="mt-4 space-y-4 border-t border-border pt-4">
+              <div>
+                <div className="mb-2 text-xs font-semibold uppercase text-muted-foreground">Critérios do score · {pickedMarket.score}/100</div>
+                <div className="space-y-2">{pickedMarket.criteria.map((c) => (
+                  <div key={c.label} className="text-xs">
+                    <div className="flex justify-between"><span>{c.label} <span className="text-muted-foreground">(peso {c.weight}%)</span></span><span className="font-mono">+{Math.round(c.value * c.weight)}</span></div>
+                    <div className="mt-1 h-1.5 rounded bg-muted"><div className={`h-1.5 rounded ${c.value >= 0.75 ? "bg-good" : c.value >= 0.4 ? "bg-warn" : "bg-bad"}`} style={{ width: `${Math.round(c.value * 100)}%` }} /></div>
+                  </div>))}</div>
+                <p className="mt-2 text-[11px] text-muted-foreground">{pickedMarket.reasons.join(" · ")}</p>
+              </div>
+              <div>
+                <div className="mb-2 text-xs font-semibold uppercase text-muted-foreground">Simulador de entrada</div>
+                <label className="block text-xs">Valor da entrada (US$)
+                  <input inputMode="decimal" value={stake} onChange={(e) => setStake(e.target.value)} className="mt-1 h-9 w-full rounded-md border border-border bg-background px-3 font-mono text-sm outline-hidden focus:border-primary" />
+                </label>
+                <div className="mt-1 text-[11px] text-muted-foreground">{pickedMarket.side} em “{pickedMarket.pick}” a {Math.round(pickedMarket.pickPrice * 100)}¢</div>
+                {sim ? <dl className="mt-2 grid grid-cols-2 gap-2 font-mono text-xs">
+                  <div className="rounded bg-muted p-2"><dt className="text-muted-foreground">Odd</dt><dd className="font-semibold">{sim.odd.toFixed(2)}x</dd></div>
+                  <div className="rounded bg-muted p-2"><dt className="text-muted-foreground">Cotas</dt><dd className="font-semibold">{sim.shares.toFixed(2)}</dd></div>
+                  <div className="rounded bg-good/10 p-2"><dt className="text-muted-foreground">Se acertar</dt><dd className="font-semibold text-good">+${sim.profit.toFixed(2)} (recebe ${sim.payout.toFixed(2)})</dd></div>
+                  <div className="rounded bg-bad/10 p-2"><dt className="text-muted-foreground">Se errar</dt><dd className="font-semibold text-bad">−${sim.loss.toFixed(2)}</dd></div>
+                </dl> : <p className="mt-2 text-xs text-muted-foreground">Informe um valor maior que zero.</p>}
+                <p className="mt-2 text-[11px] text-muted-foreground">Simulação sem taxas e ao preço atual; não é recomendação de aposta.</p>
+                <a href={`https://polymarket.com/market/${pickedMarket.slug}`} target="_blank" rel="noreferrer" className="mt-2 inline-block text-xs font-medium text-primary hover:underline">Abrir na Polymarket ↗</a>
+              </div>
+            </div>}
           </>}
         </aside>
         </div>

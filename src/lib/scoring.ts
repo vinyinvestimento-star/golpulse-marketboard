@@ -8,6 +8,7 @@ export type Analysis = Market & {
   pick: string;
   pickPrice: number;
   reasons: string[];
+  criteria: { label: string; weight: number; value: number }[];
 };
 
 export const money = (n: number) =>
@@ -33,5 +34,18 @@ export function analyze(m: Market): Analysis {
     `${m.spread <= 0.03 ? "Spread apertado" : "Spread largo"} (${(m.spread * 100).toFixed(1)}¢)`,
     `${m.volume24h > 10000 ? "Forte fluxo 24h" : "Fluxo fraco 24h"} (${money(m.volume24h)})`,
   ];
-  return { ...m, score, verdict, side: pickIdx === 0 ? "BACK" : "LAY", pick, pickPrice, reasons };
+  const criteria = [
+    { label: "Liquidez", weight: 35, value: liq },
+    { label: "Volume 24h", weight: 25, value: vol },
+    { label: "Spread", weight: 25, value: spr },
+    { label: "Valor do favorito", weight: 15, value: val },
+  ];
+  return { ...m, criteria, score, verdict, side: pickIdx === 0 ? "BACK" : "LAY", pick, pickPrice, reasons };
+}
+
+/** Entry simulator: buying at `price` (0–1) pays $1 per share if the pick wins. */
+export function simulateEntry(stake: number, price: number) {
+  if (!(stake > 0) || !(price > 0) || price >= 1) return null;
+  const shares = stake / price;
+  return { shares, odd: 1 / price, payout: shares, profit: shares - stake, loss: stake, breakEven: price };
 }

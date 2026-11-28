@@ -1,6 +1,6 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { RefreshCw, Search, Radio, Star } from "lucide-react";
+import { RefreshCw, Search, Radio, Star, Power } from "lucide-react";
 import { getLiveScores, getMarkets, type LiveMatch, type Market } from "@/lib/markets.functions";
 import { findLiveMatch } from "@/lib/live";
 import { readFavorites, writeFavorites } from "@/lib/favorites";
@@ -52,9 +52,15 @@ function Index() {
   const marketListRef = useRef<HTMLElement>(null);
   const hasTrackedMarketView = useRef(false);
 
+  const [botOn, setBotOn] = useState(true);
   useEffect(() => {
     setFavorites(readFavorites(window.localStorage));
+    setBotOn(window.localStorage.getItem("golbot:on") !== "0");
   }, []);
+  const toggleBot = () => setBotOn((on) => {
+    window.localStorage.setItem("golbot:on", on ? "0" : "1");
+    return !on;
+  });
 
   const toggleFavorite = (id: string) => {
     setFavorites((current) => {
@@ -183,9 +189,14 @@ function Index() {
             <div className="flex items-center gap-2"><span className="text-lg font-bold">GolBot</span><span className="rounded bg-primary/10 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-primary">SÓ AO VIVO</span></div>
             <p className="text-xs text-muted-foreground">Mercados da Polymarket que estão em jogo agora, com placar da iSports</p>
           </div>
+          <div className="flex items-center gap-2">
+          <button onClick={toggleBot} role="switch" aria-checked={botOn} aria-label="Ligar ou desligar o bot" className={`flex shrink-0 items-center gap-2 rounded-md border px-3 py-2 text-xs font-semibold shadow-sm ${botOn ? "border-good bg-good/15 text-good" : "border-border bg-card text-muted-foreground"}`}>
+            <Power className="h-4 w-4" /> Bot {botOn ? "ligado" : "desligado"}
+          </button>
           <button onClick={() => { void refresh(); }} className="flex shrink-0 items-center gap-2 whitespace-nowrap rounded-md border border-border bg-card px-3 py-2 text-xs font-medium shadow-sm hover:bg-accent">
             <span className={`h-2 w-2 rounded-full ${wsOn ? "bg-good animate-pulse" : "bg-muted-foreground"}`} title="WebSocket" /><span className="hidden sm:inline">{wsOn ? "Preços ao vivo" : "Offline"}</span> <RefreshCw className={`h-4 w-4 ${busy ? "animate-spin" : ""}`} /> Atualizar
           </button>
+          </div>
         </div>
       </header>
 
@@ -266,9 +277,9 @@ function Index() {
                 <a href={`https://polymarket.com/market/${m.slug}`} target="_blank" rel="noreferrer" className="flex flex-col gap-3 p-4 pr-12 md:flex-row md:items-center">
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2 text-xs">
-                    <span className={`rounded px-2 py-0.5 font-semibold ${verdictCls[m.verdict]}`}>{m.verdict}</span>
+                    {botOn && <span className={`rounded px-2 py-0.5 font-semibold ${verdictCls[m.verdict]}`}>{m.verdict}</span>}
                     <span className={`rounded px-2 py-0.5 font-semibold ${m.side === "BACK" ? "bg-primary/10 text-primary" : "bg-lay/15 text-lay"}`}>{m.side}</span>
-                    <span className="font-mono font-semibold">Score {m.score}</span>
+                    {botOn && <span className="font-mono font-semibold">Score {m.score}</span>}
                     {lm && <span className="font-semibold text-good">AO VIVO · {lm.home} {lm.homeScore}–{lm.awayScore} {lm.away} {lm.minute}</span>}
                     {m.date && <span className="font-mono text-muted-foreground">{new Date(m.date).toLocaleDateString("pt-BR", { day: "numeric", month: "short" })}</span>}
                   </div>
@@ -295,6 +306,7 @@ function Index() {
               <span className="truncate">{selectedMatch.home}</span><span className="font-mono">{selectedMatch.homeScore}</span>
               <span className="truncate">{selectedMatch.away}</span><span className="font-mono">{selectedMatch.awayScore}</span>
             </div>
+            {!botOn ? <p className="mt-4 rounded-md bg-muted p-3 text-xs text-muted-foreground">Bot desligado. Ligue o bot no topo da página para ver score, critérios e simulador.</p> : <>
             <div className="mt-4 mb-2 text-xs font-semibold uppercase text-muted-foreground">Score do bot</div>
             {selectedMarkets.length === 0 ? <p className="text-xs text-muted-foreground">Nenhum mercado aberto na Polymarket para esta partida.</p>
               : <div className="space-y-2">{selectedMarkets.map((m) => (
@@ -333,6 +345,7 @@ function Index() {
                 <a href={`https://polymarket.com/market/${pickedMarket.slug}`} target="_blank" rel="noreferrer" className="mt-2 inline-block text-xs font-medium text-primary hover:underline">Abrir na Polymarket ↗</a>
               </div>
             </div>}
+            </>}
           </>}
         </aside>
         </div>

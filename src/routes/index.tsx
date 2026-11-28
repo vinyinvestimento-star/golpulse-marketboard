@@ -1,4 +1,7 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
+import { useMutation } from "@tanstack/react-query";
+import { getDiagnosis } from "@/lib/diagnosis.functions";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { RefreshCw, Search, Radio, Star, Power } from "lucide-react";
 import { getLiveScores, getMarkets, type LiveMatch, type Market } from "@/lib/markets.functions";
@@ -131,6 +134,8 @@ function Index() {
   const [selectedMatchId, setSelectedMatchId] = useState<string | null>(null);
   const [selectedMarketId, setSelectedMarketId] = useState<string | null>(null);
   const [stake, setStake] = useState("10");
+  const diagnose = useServerFn(getDiagnosis);
+  const diag = useMutation({ mutationFn: (marketId: string) => diagnose({ data: { marketId } }) });
   const radarMatches = useMemo(() => {
     const n = new Map<string, number>();
     for (const r of rows) n.set(r.lm.id, (n.get(r.lm.id) ?? 0) + 1);
@@ -342,6 +347,17 @@ function Index() {
                   <div className="rounded bg-bad/10 p-2"><dt className="text-muted-foreground">Se errar</dt><dd className="font-semibold text-bad">−${sim.loss.toFixed(2)}</dd></div>
                 </dl> : <p className="mt-2 text-xs text-muted-foreground">Informe um valor maior que zero.</p>}
                 <p className="mt-2 text-[11px] text-muted-foreground">Simulação sem taxas e ao preço atual; não é recomendação de aposta.</p>
+              </div>
+              <div>
+                <div className="mb-2 text-xs font-semibold uppercase text-muted-foreground">Diagnóstico com IA</div>
+                <button onClick={() => diag.mutate(pickedMarket.id)} disabled={diag.isPending} className="h-9 w-full rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground disabled:opacity-60">{diag.isPending ? "Analisando..." : "Gerar diagnóstico"}</button>
+                {diag.isError && <p className="mt-2 text-xs text-bad">Não foi possível gerar o diagnóstico agora.</p>}
+                {diag.data && diag.variables === pickedMarket.id && (!diag.data.ok ? <p className="mt-2 text-xs text-bad">{diag.data.error}</p> : <div className="mt-3 space-y-2 text-xs">
+                  <div>Qualidade da entrada: <span className={`rounded px-1.5 py-0.5 font-semibold ${diag.data.diagnosis.quality === "Boa" ? "bg-good/15 text-good" : diag.data.diagnosis.quality === "Regular" ? "bg-warn/15 text-warn" : "bg-bad/15 text-bad"}`}>{diag.data.diagnosis.quality}</span></div>
+                  <p>{diag.data.diagnosis.opinion}</p>
+                  <div><div className="font-semibold">Principais riscos</div><ul className="mt-1 list-disc space-y-0.5 pl-4">{diag.data.diagnosis.risks.map((r) => <li key={r}>{r}</li>)}</ul></div>
+                  <p className="text-[11px] text-muted-foreground">{diag.data.diagnosis.limits} Parecer informativo; não é recomendação de aposta.</p>
+                </div>)}
                 <a href={`https://polymarket.com/market/${pickedMarket.slug}`} target="_blank" rel="noreferrer" className="mt-2 inline-block text-xs font-medium text-primary hover:underline">Abrir na Polymarket ↗</a>
               </div>
             </div>}

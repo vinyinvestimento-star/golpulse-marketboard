@@ -122,6 +122,17 @@ function Index() {
     return analyze({ ...m, prices: [yes, 1 - yes], spread: lp.ask - lp.bid });
   }), [rows, livePx]);
   const lmById = useMemo(() => new Map(rows.map((r) => [r.m.id, r.lm])), [rows]);
+  const [selectedMatchId, setSelectedMatchId] = useState<string | null>(null);
+  const radarMatches = useMemo(() => {
+    const n = new Map<string, number>();
+    for (const r of rows) n.set(r.lm.id, (n.get(r.lm.id) ?? 0) + 1);
+    return liveMatches.map((m) => ({ m, n: n.get(m.id) ?? 0 })).sort((a, b) => b.n - a.n);
+  }, [rows, liveMatches]);
+  const selectedMatch = liveMatches.find((m) => m.id === selectedMatchId) ?? radarMatches[0]?.m;
+  const selectedMarkets = useMemo(
+    () => all.filter((m) => lmById.get(m.id)?.id === selectedMatch?.id).sort((a, b) => b.score - a.score),
+    [all, lmById, selectedMatch],
+  );
 
   const list = useMemo(() => {
     let l = all.filter((m) => m.question.toLowerCase().includes(q.toLowerCase()));
@@ -175,17 +186,22 @@ function Index() {
       </header>
 
       <main className="mx-auto max-w-6xl space-y-4 px-5 py-5">
-        <section className="border-b border-border pb-4">
-          <div className="mb-2 flex items-center gap-2 text-sm font-semibold"><Radio className="h-4 w-4 text-primary" /> Em campo agora — iSports</div>
+        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="min-w-0 space-y-4">
+        <section aria-label="Radar de jogos" className="rounded-lg border border-border bg-card p-4">
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-sm font-semibold"><Radio className="h-4 w-4 text-primary" /> Radar de jogos — em campo agora</div>
+            <span className="font-mono text-xs text-muted-foreground">{liveMatches.length} jogos</span>
+          </div>
           {!live.configured ? <p className="text-xs text-muted-foreground">Adicione sua chave da iSports para ver placares ao vivo.</p>
             : live.error ? <p className="text-xs text-bad">iSports: {live.error}</p>
             : liveMatches.length === 0 ? <p className="text-xs text-muted-foreground">Nenhum jogo ao vivo agora.</p>
-            : <div className="flex gap-2 overflow-x-auto pb-1">{liveMatches.map((m) => (
-                <div key={m.id} className="min-w-52 rounded-md border border-border bg-card px-3 py-2 text-xs">
-                  <div className="truncate text-[10px] text-muted-foreground">{m.league} {m.minute && `· ${m.minute}`}</div>
+            : <div className="grid max-h-[420px] grid-cols-1 gap-2 overflow-y-auto pr-1 sm:grid-cols-2 xl:grid-cols-3">{radarMatches.map(({ m, n }) => (
+                <button key={m.id} onClick={() => setSelectedMatchId(m.id)} aria-pressed={selectedMatchId === m.id} className={`rounded-md border px-3 py-2 text-left text-xs ${selectedMatchId === m.id ? "border-primary bg-primary/10 ring-1 ring-primary" : "border-border bg-background hover:border-primary/50"}`}>
+                  <div className="flex justify-between gap-2 text-[10px] text-muted-foreground"><span className="truncate">{m.league} {m.minute && `· ${m.minute}`}</span><span className={`shrink-0 font-mono ${n ? "text-primary" : ""}`}>{n} merc.</span></div>
                   <div className="flex justify-between font-medium"><span className="truncate">{m.home}</span><span className="font-mono">{m.homeScore}</span></div>
                   <div className="flex justify-between font-medium"><span className="truncate">{m.away}</span><span className="font-mono">{m.awayScore}</span></div>
-                </div>))}</div>}
+                </button>))}</div>}
         </section>
 
         <section className="grid grid-cols-2 gap-2 md:grid-cols-4">
@@ -266,6 +282,30 @@ function Index() {
           })}
           {list.length === 0 && <p className="py-10 text-center text-sm text-muted-foreground">{emptyNote}</p>}
         </section>
+        </div>
+
+        <aside aria-label="Painel da partida" className="h-fit rounded-lg border border-border bg-card p-4 lg:sticky lg:top-4">
+          {!selectedMatch ? <p className="py-6 text-center text-sm text-muted-foreground">Selecione uma partida no radar para ver o score do bot.</p> : <>
+            <div className="text-[11px] text-muted-foreground">{selectedMatch.league} {selectedMatch.minute && `· ${selectedMatch.minute}`}</div>
+            <div className="mt-1 grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 text-base font-semibold">
+              <span className="truncate">{selectedMatch.home}</span><span className="font-mono">{selectedMatch.homeScore}</span>
+              <span className="truncate">{selectedMatch.away}</span><span className="font-mono">{selectedMatch.awayScore}</span>
+            </div>
+            <div className="mt-4 mb-2 text-xs font-semibold uppercase text-muted-foreground">Score do bot</div>
+            {selectedMarkets.length === 0 ? <p className="text-xs text-muted-foreground">Nenhum mercado aberto na Polymarket para esta partida.</p>
+              : <div className="space-y-2">{selectedMarkets.map((m) => (
+                  <a key={m.id} href={`https://polymarket.com/market/${m.slug}`} target="_blank" rel="noreferrer" className="block rounded-md border border-border p-3 hover:border-primary/50">
+                    <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                      <span className={`rounded px-1.5 py-0.5 font-semibold ${verdictCls[m.verdict]}`}>{m.verdict}</span>
+                      <span className={`rounded px-1.5 py-0.5 font-semibold ${m.side === "BACK" ? "bg-primary/10 text-primary" : "bg-lay/15 text-lay"}`}>{m.side}</span>
+                      <span className="font-mono font-semibold">Score {m.score}</span>
+                    </div>
+                    <div className="mt-1 text-sm font-medium">{m.question}</div>
+                    <div className="mt-1 font-mono text-[11px] text-muted-foreground">{m.pick} {m.pickPrice > 0 ? (1 / m.pickPrice).toFixed(2) : "—"}x · Vol. 24h {money(m.volume24h)}</div>
+                  </a>))}</div>}
+          </>}
+        </aside>
+        </div>
       </main>
     </div>
   );

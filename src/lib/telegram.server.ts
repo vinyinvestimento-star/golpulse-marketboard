@@ -7,15 +7,15 @@ import { escapeTelegramHtml } from "./alerts";
 export type TelegramUpdate = {
   update_id: number;
   message?: {
-    text?: string;
+    text?: string | undefined;
     chat: { id: number };
-    from?: { username?: string };
-  };
+    from?: { username?: string | undefined } | undefined;
+  } | undefined;
   edited_message?: {
-    text?: string;
+    text?: string | undefined;
     chat: { id: number };
-    from?: { username?: string };
-  };
+    from?: { username?: string | undefined } | undefined;
+  } | undefined;
 };
 
 export type TelegramAlert = {

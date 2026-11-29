@@ -4,8 +4,9 @@ import { useMutation } from "@tanstack/react-query";
 import { getDiagnosis } from "@/lib/diagnosis.functions";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { RefreshCw, Search, Radio, Star, Power } from "lucide-react";
-import { getLiveScores, getMarkets, type LiveMatch, type Market } from "@/lib/markets.functions";
-import { findLiveMatch } from "@/lib/live";
+import { getLiveScores, getMarkets } from "@/lib/markets.functions";
+import { loadRadarSnapshot, radarSnapshotKey, type RadarSnapshot } from "@/lib/radar-loading";
+import { Button } from "@/components/ui/button";
 import { readFavorites, writeFavorites } from "@/lib/favorites";
 import { analyze, money, simulateEntry, type Verdict } from "@/lib/scoring";
 
@@ -20,15 +21,11 @@ export const Route = createFileRoute("/")({
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
-  loader: async () => {
-    const [markets, live] = await Promise.all([getMarkets(), getLiveScores()]);
-    const now = Date.now();
-    const rows: { m: Market; lm: LiveMatch }[] = [];
-    for (const m of markets) {
-      const lm = findLiveMatch(m, live.matches, now);
-      if (lm) rows.push({ m, lm });
-    }
-    return { rows, live };
+  loader: async ({ context }) => {
+    const snapshot = await loadRadarSnapshot(getMarkets, getLiveScores,
+      context.queryClient.getQueryData<RadarSnapshot>(radarSnapshotKey));
+    context.queryClient.setQueryData(radarSnapshotKey, snapshot);
+    return snapshot;
   },
   component: Index,
 });
@@ -40,7 +37,12 @@ const verdictCls: Record<Verdict, string> = {
 };
 
 function Index() {
-  const { rows, live } = Route.useLoaderData();
+  const snapshot = Route.useLoaderData();
+  const { rows, live, connectionError } = snapshot;
+  const { queryClient } = Route.useRouteContext();
+  useEffect(() => {
+    queryClient.setQueryData(radarSnapshotKey, snapshot);
+  }, [queryClient, snapshot]);
   const router = useRouter();
   const [q, setQ] = useState("");
   const [side, setSide] = useState<"Todos" | "BACK" | "LAY">("Todos");
@@ -200,14 +202,15 @@ function Index() {
           <button onClick={toggleBot} role="switch" aria-checked={botOn} aria-label="Ligar ou desligar o bot" className={`flex shrink-0 items-center gap-2 rounded-md border px-3 py-2 text-xs font-semibold shadow-sm ${botOn ? "border-good bg-good/15 text-good" : "border-border bg-card text-muted-foreground"}`}>
             <Power className="h-4 w-4" /> Bot {botOn ? "ligado" : "desligado"}
           </button>
-          <button onClick={() => { void refresh(); }} className="flex shrink-0 items-center gap-2 whitespace-nowrap rounded-md border border-border bg-card px-3 py-2 text-xs font-medium shadow-sm hover:bg-accent">
+          <Button variant="outline" size="sm" disabled={busy} onClick={() => { void refresh(); }} className="shrink-0">
             <span className={`h-2 w-2 rounded-full ${wsOn ? "bg-good animate-pulse" : "bg-muted-foreground"}`} title="WebSocket" /><span className="hidden sm:inline">{wsOn ? "Preços ao vivo" : "Offline"}</span> <RefreshCw className={`h-4 w-4 ${busy ? "animate-spin" : ""}`} /> Atualizar
-          </button>
+          </Button>
           </div>
         </div>
       </header>
 
       <main className="mx-auto max-w-6xl space-y-4 px-5 py-5">
+        {connectionError && <p role="alert" className="border-l-2 border-warn bg-warn/10 px-3 py-2 text-sm text-foreground">{connectionError}</p>}
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="min-w-0 space-y-4">
         <section aria-label="Radar de jogos" className="rounded-lg border border-border bg-card p-4">
@@ -215,7 +218,8 @@ function Index() {
             <div className="flex items-center gap-2 text-sm font-semibold"><Radio className="h-4 w-4 text-primary" /> Radar de jogos — em campo agora</div>
             <span className="font-mono text-xs text-muted-foreground">{liveMatches.length} jogos</span>
           </div>
-          {!live.configured ? <p className="text-xs text-muted-foreground">Adicione sua chave da iSports para ver placares ao vivo.</p>
+          {connectionError && !liveMatches.length ? <p className="text-xs text-muted-foreground">Aguardando conexão para carregar os jogos.</p>
+            : !live.configured ? <p className="text-xs text-muted-foreground">Adicione sua chave da iSports para ver placares ao vivo.</p>
             : live.error ? <p className="text-xs text-bad">iSports: {live.error}</p>
             : liveMatches.length === 0 ? <p className="text-xs text-muted-foreground">Nenhum jogo ao vivo agora.</p>
             : <div className="grid max-h-[420px] grid-cols-1 gap-2 overflow-y-auto pr-1 sm:grid-cols-2 xl:grid-cols-3">{radarMatches.map(({ m, n }) => (

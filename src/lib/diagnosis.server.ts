@@ -5,7 +5,7 @@ import { fetchLiveScores, fetchPolymarketMarkets } from "./markets.server";
 import type { Diagnosis, DiagnosisResponse } from "./diagnosis.types";
 
 const INSTRUCTIONS = `Você é um analista que avalia a QUALIDADE DE EXECUÇÃO de uma possível entrada num mercado da Polymarket de um jogo de futebol ao vivo.
-- Avalie liquidez, spread, volume, preço/odd, momento e placar do jogo. Use só os dados fornecidos; não invente estatísticas, notícias ou escalações.
+- Avalie liquidez, spread, volume, preço/odd, momento, placar e estatísticas do jogo (posse, chutes, ataques perigosos, escanteios) quando houver. Use só os dados fornecidos; não invente estatísticas, notícias ou escalações.
 - Não diga para apostar nem garanta resultado; o parecer é informativo.
 - "quality": Boa, Regular ou Fraca. "opinion": 2–3 frases. "risks": 2–4 riscos concretos e curtos. "limits": 1 frase sobre o que os dados não cobrem.
 - Escreva em português.`;
@@ -28,9 +28,9 @@ export async function diagnoseMarket(marketId: string): Promise<DiagnosisRespons
   if (!market) return { ok: false, error: "Mercado não encontrado ou já fechado." };
   const match = findLiveMatch(market, live.matches, Date.now());
   if (!match) return { ok: false, error: "Esta partida não está mais ao vivo." };
-  const a = analyze(market);
+  const a = analyze(market, match.stats);
   const snapshot = {
-    partida: { campeonato: match.league, mandante: match.home, visitante: match.away, placar: `${match.homeScore}-${match.awayScore}`, momento: match.minute },
+    partida: { campeonato: match.league, mandante: match.home, visitante: match.away, placar: `${match.homeScore}-${match.awayScore}`, momento: match.minute, estatisticas_mandante_visitante: match.stats ?? "indisponíveis" },
     mercado: { titulo: market.question, resultados: market.outcomes, precos: market.prices, spread: market.spread, volume_24h_usd: market.volume24h, liquidez_usd: market.liquidity },
     bot: { score: a.score, veredito: a.verdict, lado: a.side, escolha: a.pick, preco_escolha: a.pickPrice, criterios: a.criteria },
   };

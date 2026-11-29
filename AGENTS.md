@@ -32,3 +32,4 @@ use the editor.
 - Fetch open markets from all live football event pages via Gamma keyset cursors, deduplicate IDs, and share a short-lived cache/in-flight request; confirm fixtures against iSports before display so top-volume limits do not hide live markets.
 
 - New AI Gateway calls use @lovable.dev/ai-gateway (generateResponse, json_schema output) in *.server.ts; why: typed SDK replaces the legacy Vercel AI SDK path.
+- iSports /football/stats is fetched alongside livescores (same 60s cache) and attached as optional LiveMatch.stats; scoring adds "Domínio em campo" (weight 15, others rescaled) only when stats exist; why: one extra call per refresh keeps under rate limits and markets without stats keep the original score.

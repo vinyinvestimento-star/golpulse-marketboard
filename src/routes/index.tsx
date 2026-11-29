@@ -124,12 +124,14 @@ function Index() {
     return () => clearInterval(t);
   }, [router]);
 
+  const lmById0 = useMemo(() => new Map(rows.map((r) => [r.m.id, r.lm])), [rows]);
   const all = useMemo(() => rows.map(({ m }) => {
     const lp = m.tokenIds[0] ? livePx[m.tokenIds[0]] : undefined;
-    if (!lp) return analyze(m);
+    const st = lmById0.get(m.id)?.stats;
+    if (!lp) return analyze(m, st);
     const yes = (lp.bid + lp.ask) / 2;
-    return analyze({ ...m, prices: [yes, 1 - yes], spread: lp.ask - lp.bid });
-  }), [rows, livePx]);
+    return analyze({ ...m, prices: [yes, 1 - yes], spread: lp.ask - lp.bid }, st);
+  }), [rows, livePx, lmById0]);
   const lmById = useMemo(() => new Map(rows.map((r) => [r.m.id, r.lm])), [rows]);
   const [selectedMatchId, setSelectedMatchId] = useState<string | null>(null);
   const [selectedMarketId, setSelectedMarketId] = useState<string | null>(null);
@@ -311,6 +313,21 @@ function Index() {
               <span className="truncate">{selectedMatch.home}</span><span className="font-mono">{selectedMatch.homeScore}</span>
               <span className="truncate">{selectedMatch.away}</span><span className="font-mono">{selectedMatch.awayScore}</span>
             </div>
+            {selectedMatch.stats ? (
+              <div aria-label="Estatísticas da partida" className="mt-3 space-y-1 rounded-md bg-muted/50 p-2 text-[11px]">
+                {([["Posse (%)", "possession"], ["Chutes", "shots"], ["No alvo", "shotsOnTarget"], ["Ataques", "attacks"], ["Ataques perigosos", "dangerousAttacks"], ["Escanteios", "corners"]] as const).map(([label, k]) => {
+                  const [h, a] = selectedMatch.stats![k];
+                  const pct = h + a > 0 ? (h / (h + a)) * 100 : 50;
+                  return (
+                    <div key={k} className="grid grid-cols-[2rem_minmax(0,1fr)_2rem] items-center gap-2">
+                      <span className="font-mono">{h}</span>
+                      <div><div className="text-center text-muted-foreground">{label}</div><div className="h-1 rounded bg-border"><div className="h-1 rounded bg-primary" style={{ width: `${pct}%` }} /></div></div>
+                      <span className="text-right font-mono">{a}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : <p className="mt-3 text-[11px] text-muted-foreground">Estatísticas detalhadas indisponíveis para esta partida.</p>}
             {!botOn ? <p className="mt-4 rounded-md bg-muted p-3 text-xs text-muted-foreground">Bot desligado. Ligue o bot no topo da página para ver score, critérios e simulador.</p> : <>
             <div className="mt-4 mb-2 text-xs font-semibold uppercase text-muted-foreground">Score do bot</div>
             {selectedMarkets.length === 0 ? <p className="text-xs text-muted-foreground">Nenhum mercado aberto na Polymarket para esta partida.</p>

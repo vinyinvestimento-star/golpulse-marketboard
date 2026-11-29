@@ -26,6 +26,17 @@ export type LiveMatch = {
   status: number;
   minute: string;
   kickoff: number;
+  stats?: MatchStats;
+};
+
+/** Pairs are [home, away]; possession in %. */
+export type MatchStats = {
+  possession: [number, number];
+  shots: [number, number];
+  shotsOnTarget: [number, number];
+  attacks: [number, number];
+  dangerousAttacks: [number, number];
+  corners: [number, number];
 };
 
 export type LiveScores = { configured: boolean; error?: string; matches: LiveMatch[] };

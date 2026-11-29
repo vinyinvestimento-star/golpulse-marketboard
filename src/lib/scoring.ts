@@ -1,4 +1,4 @@
-import type { Market } from "./markets.functions";
+import type { Market, MatchStats } from "./markets.functions";
 
 export type Verdict = "Entrada Forte" | "Observar" | "Evitar";
 export type Analysis = Market & {
@@ -14,7 +14,15 @@ export type Analysis = Market & {
 export const money = (n: number) =>
   n >= 1e6 ? `$${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `$${(n / 1e3).toFixed(1)}K` : `$${n.toFixed(0)}`;
 
-export function analyze(m: Market): Analysis {
+/** Share of dangerous attacks of the dominant side: 50% → 0, 80%+ → 1. */
+export function dominance(s: MatchStats): number {
+  const [h, a] = s.dangerousAttacks[0] + s.dangerousAttacks[1] > 0 ? s.dangerousAttacks : s.possession;
+  const total = h + a;
+  if (total <= 0) return 0;
+  return Math.min(1, Math.max(0, (Math.max(h, a) / total - 0.5) / 0.3));
+}
+
+export function analyze(m: Market, stats?: MatchStats): Analysis {
   const yes = m.prices[0] ?? 0.5;
   const no = m.prices[1] ?? 1 - yes;
   const liq = Math.min(1, Math.log10(Math.max(m.liquidity, 1)) / 5.3);
@@ -22,7 +30,22 @@ export function analyze(m: Market): Analysis {
   const spr = Math.max(0, 1 - (m.spread * 100) / 6);
   const fav = Math.max(yes, no);
   const val = fav > 0.97 ? 0 : fav > 0.9 ? 0.5 : 1;
-  const score = Math.round(100 * (0.35 * liq + 0.25 * vol + 0.25 * spr + 0.15 * val));
+  const dom = stats ? dominance(stats) : null;
+  const criteria = dom === null
+    ? [
+        { label: "Liquidez", weight: 35, value: liq },
+        { label: "Volume 24h", weight: 25, value: vol },
+        { label: "Spread", weight: 25, value: spr },
+        { label: "Valor do favorito", weight: 15, value: val },
+      ]
+    : [
+        { label: "Liquidez", weight: 30, value: liq },
+        { label: "Volume 24h", weight: 20, value: vol },
+        { label: "Spread", weight: 20, value: spr },
+        { label: "Valor do favorito", weight: 15, value: val },
+        { label: "Domínio em campo", weight: 15, value: dom },
+      ];
+  const score = Math.round(criteria.reduce((t, c) => t + c.weight * c.value, 0));
   const verdict: Verdict = score >= 85 ? "Entrada Forte" : score >= 60 ? "Observar" : "Evitar";
   const backYes = yes >= no;
   const pickIdx = backYes ? 0 : 1;
@@ -34,12 +57,10 @@ export function analyze(m: Market): Analysis {
     `${m.spread <= 0.03 ? "Spread apertado" : "Spread largo"} (${(m.spread * 100).toFixed(1)}¢)`,
     `${m.volume24h > 10000 ? "Forte fluxo 24h" : "Fluxo fraco 24h"} (${money(m.volume24h)})`,
   ];
-  const criteria = [
-    { label: "Liquidez", weight: 35, value: liq },
-    { label: "Volume 24h", weight: 25, value: vol },
-    { label: "Spread", weight: 25, value: spr },
-    { label: "Valor do favorito", weight: 15, value: val },
-  ];
+  if (stats) {
+    const [dh, da] = stats.dangerousAttacks;
+    reasons.push(`Ataques perigosos ${dh}–${da}, posse ${stats.possession[0]}%–${stats.possession[1]}%`);
+  }
   return { ...m, criteria, score, verdict, side: pickIdx === 0 ? "BACK" : "LAY", pick, pickPrice, reasons };
 }
 

@@ -14,7 +14,144 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      bot_score_snapshots: {
+        Row: {
+          away_name: string
+          captured_at: string
+          criteria: Json
+          first_seen_at: string
+          home_name: string
+          kickoff: string | null
+          league: string
+          live_away_score: number
+          live_home_score: number
+          live_minute: string
+          market_id: string
+          match_id: string
+          pick: string
+          pick_price: number
+          pick_won: boolean | null
+          question: string
+          resolved_at: string | null
+          resolved_outcome: string | null
+          score: number
+          side: string
+          slug: string
+          verdict: string
+        }
+        Insert: {
+          away_name: string
+          captured_at?: string
+          criteria?: Json
+          first_seen_at?: string
+          home_name: string
+          kickoff?: string | null
+          league: string
+          live_away_score: number
+          live_home_score: number
+          live_minute?: string
+          market_id: string
+          match_id: string
+          pick: string
+          pick_price: number
+          pick_won?: boolean | null
+          question: string
+          resolved_at?: string | null
+          resolved_outcome?: string | null
+          score: number
+          side: string
+          slug: string
+          verdict: string
+        }
+        Update: {
+          away_name?: string
+          captured_at?: string
+          criteria?: Json
+          first_seen_at?: string
+          home_name?: string
+          kickoff?: string | null
+          league?: string
+          live_away_score?: number
+          live_home_score?: number
+          live_minute?: string
+          market_id?: string
+          match_id?: string
+          pick?: string
+          pick_price?: number
+          pick_won?: boolean | null
+          question?: string
+          resolved_at?: string | null
+          resolved_outcome?: string | null
+          score?: number
+          side?: string
+          slug?: string
+          verdict?: string
+        }
+        Relationships: []
+      }
+      telegram_alert_deliveries: {
+        Row: {
+          chat_id: number
+          market_id: string
+          sent_at: string
+        }
+        Insert: {
+          chat_id: number
+          market_id: string
+          sent_at?: string
+        }
+        Update: {
+          chat_id?: number
+          market_id?: string
+          sent_at?: string
+        }
+        Relationships: []
+      }
+      telegram_subscribers: {
+        Row: {
+          alerts_enabled: boolean
+          chat_id: number
+          created_at: string
+          updated_at: string
+          username: string | null
+        }
+        Insert: {
+          alerts_enabled?: boolean
+          chat_id: number
+          created_at?: string
+          updated_at?: string
+          username?: string | null
+        }
+        Update: {
+          alerts_enabled?: boolean
+          chat_id?: number
+          created_at?: string
+          updated_at?: string
+          username?: string | null
+        }
+        Relationships: []
+      }
+      telegram_updates: {
+        Row: {
+          chat_id: number
+          received_at: string
+          text: string | null
+          update_id: number
+        }
+        Insert: {
+          chat_id: number
+          received_at?: string
+          text?: string | null
+          update_id: number
+        }
+        Update: {
+          chat_id?: number
+          received_at?: string
+          text?: string | null
+          update_id?: number
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never

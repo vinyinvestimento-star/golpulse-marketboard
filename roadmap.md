@@ -5,3 +5,5 @@
 4. [x] Diagnóstico com IA — qualidade da entrada e riscos no painel lateral
 5. [ ] Partidas finalizadas — placar final e comparação com o score salvo ao vivo
 6. [ ] Bot do Telegram — comandos /radar e /resultados, cadastro e alertas de Entrada Forte
+7. [ ] Multi-API — normalização, fallback, integridade, cache, retry e status no painel
+8. [ ] Conectar e verificar segunda API com credencial e cobertura ao vivo

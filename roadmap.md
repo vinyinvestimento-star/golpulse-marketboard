@@ -5,5 +5,5 @@
 4. [x] Diagnóstico com IA — qualidade da entrada e riscos no painel lateral
 5. [ ] Partidas finalizadas — placar final e comparação com o score salvo ao vivo
 6. [ ] Bot do Telegram — comandos /radar e /resultados, cadastro e alertas de Entrada Forte
-7. [ ] Multi-API — normalização, fallback, integridade, cache, retry e status no painel
+7. [ ] Multi-API — concluir normalização, fallback iSports/API-Football, validação de placar/minuto/estatísticas, bloqueios (score mínimo 70), deduplicação, cache, limites por instância, retry, status e testes
 8. [ ] Conectar e verificar segunda API com credencial e cobertura ao vivo

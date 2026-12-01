@@ -1,6 +1,6 @@
 import type { TablesInsert } from "@/integrations/supabase/types";
 import { findLiveMatch } from "./live";
-import { analyze } from "./scoring";
+import { analyzeLive } from "./scoring";
 import { fetchLiveScores, fetchPolymarketMarkets } from "./markets.server";
 import { resolvePendingMarketResults } from "./results.server";
 import { formatStrongAlerts, sendTelegramMessage, type TelegramAlert } from "./telegram.server";
@@ -49,15 +49,16 @@ async function deliverStrongAlerts(strong: TelegramAlert[]): Promise<number> {
 /** One scheduled run saves live scores, emits alerts and resolves finished markets. */
 export async function syncRadarAndAlerts() {
   const [markets, live] = await Promise.all([fetchPolymarketMarkets(), fetchLiveScores()]);
-  if (!live.configured) throw new Error("iSports não configurada");
-  if (live.error) throw new Error("iSports indisponível");
+  if (!live.configured) throw new Error("Fontes de futebol não configuradas");
+  if (live.error) throw new Error("Fontes de futebol indisponíveis");
 
   const now = new Date().toISOString();
   const snapshots: TablesInsert<"bot_score_snapshots">[] = [];
   for (const market of markets) {
     const match = findLiveMatch(market, live.matches, Date.now());
     if (!match) continue;
-    const analysis = analyze(market, match.stats);
+    const analysis = analyzeLive(market, match);
+    if (!analysis.signalEligible) continue;
     snapshots.push({
       market_id: market.id,
       match_id: match.id,

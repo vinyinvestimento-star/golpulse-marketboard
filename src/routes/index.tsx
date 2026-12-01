@@ -8,7 +8,7 @@ import { getLiveScores, getMarkets } from "@/lib/markets.functions";
 import { loadRadarSnapshot, radarSnapshotKey, type RadarSnapshot } from "@/lib/radar-loading";
 import { Button } from "@/components/ui/button";
 import { readFavorites, writeFavorites } from "@/lib/favorites";
-import { analyze, money, simulateEntry, type Verdict } from "@/lib/scoring";
+import { analyzeLive, money, simulateEntry, type Verdict } from "@/lib/scoring";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -34,6 +34,7 @@ const verdictCls: Record<Verdict, string> = {
   "Entrada Forte": "bg-good/15 text-good",
   Observar: "bg-warn/15 text-warn",
   Evitar: "bg-bad/15 text-bad",
+  Bloqueado: "bg-bad/15 text-bad",
 };
 
 function Index() {
@@ -52,6 +53,12 @@ function Index() {
   const [livePx, setLivePx] = useState<Record<string, { bid: number; ask: number }>>({});
   const [wsOn, setWsOn] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [now, setNow] = useState<number | undefined>();
+  useEffect(() => {
+    setNow(Date.now());
+    const timer = setInterval(() => setNow(Date.now()), 5000);
+    return () => clearInterval(timer);
+  }, []);
   const [favorites, setFavorites] = useState<string[]>([]);
   const [showFavorites, setShowFavorites] = useState(false);
   const marketListRef = useRef<HTMLElement>(null);
@@ -129,11 +136,12 @@ function Index() {
   const lmById0 = useMemo(() => new Map(rows.map((r) => [r.m.id, r.lm])), [rows]);
   const all = useMemo(() => rows.map(({ m }) => {
     const lp = m.tokenIds[0] ? livePx[m.tokenIds[0]] : undefined;
-    const st = lmById0.get(m.id)?.stats;
-    if (!lp) return analyze(m, st);
+    const match = lmById0.get(m.id);
+    const checkedAt = now ?? live.fetchedAt ?? 0;
+    if (!lp) return analyzeLive(m, match, checkedAt);
     const yes = (lp.bid + lp.ask) / 2;
-    return analyze({ ...m, prices: [yes, 1 - yes], spread: lp.ask - lp.bid }, st);
-  }), [rows, livePx, lmById0]);
+    return analyzeLive({ ...m, prices: [yes, 1 - yes], spread: lp.ask - lp.bid }, match, checkedAt);
+  }), [rows, livePx, lmById0, now, live.fetchedAt]);
   const lmById = useMemo(() => new Map(rows.map((r) => [r.m.id, r.lm])), [rows]);
   const [selectedMatchId, setSelectedMatchId] = useState<string | null>(null);
   const [selectedMarketId, setSelectedMarketId] = useState<string | null>(null);
@@ -210,6 +218,18 @@ function Index() {
       </header>
 
       <main className="mx-auto max-w-6xl space-y-4 px-5 py-5">
+        <section aria-label="Status das APIs" className="border-b border-border pb-3">
+          <div className="mb-2 flex flex-wrap justify-between gap-2 text-xs"><strong>Fontes de futebol</strong><span className="text-muted-foreground">{live.fallbackActive ? "Alternativa ativa · API-Football" : "Principal · iSports"} · Limites por instância</span></div>
+          <div className="grid gap-3 sm:grid-cols-2">{live.providers?.map((provider) => (
+            <div key={provider.id} className="min-w-0 text-xs">
+              <div className="flex flex-wrap items-center gap-2"><strong>{provider.name}</strong><span className={provider.state === "online" ? "text-good" : provider.state === "degraded" || provider.state === "limited" ? "text-warn" : "text-bad"}>{({ online: "Online", degraded: "Parcial", offline: "Indisponível", unconfigured: "Não configurada", limited: "Limitada" })[provider.state]}</span></div>
+              <p className="mt-1 text-muted-foreground">{provider.detail}</p>
+              <p className="mt-1 font-mono text-[10px] text-muted-foreground">Chamadas {provider.requests} · Cache {provider.cacheHits} · Tentativas {provider.retries} · Falhas {provider.failures} · Latência {provider.latencyMs ?? "—"} ms · Cota {provider.remaining ?? "—"}</p>
+              {provider.lastSuccess && <p className="text-[10px] text-muted-foreground">Último sucesso: {now === undefined ? "—" : new Date(provider.lastSuccess).toLocaleTimeString("pt-BR")}</p>}
+            </div>
+          ))}</div>
+          {live.error && <p role="alert" className="mt-2 text-xs text-bad">{live.error}</p>}
+        </section>
         {connectionError && <p role="alert" className="border-l-2 border-warn bg-warn/10 px-3 py-2 text-sm text-foreground">{connectionError}</p>}
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="min-w-0 space-y-4">
@@ -220,13 +240,13 @@ function Index() {
           </div>
           {connectionError && !liveMatches.length ? <p className="text-xs text-muted-foreground">Aguardando conexão para carregar os jogos.</p>
             : !live.configured ? <p className="text-xs text-muted-foreground">Adicione sua chave da iSports para ver placares ao vivo.</p>
-            : live.error ? <p className="text-xs text-bad">iSports: {live.error}</p>
             : liveMatches.length === 0 ? <p className="text-xs text-muted-foreground">Nenhum jogo ao vivo agora.</p>
             : <div className="grid max-h-[420px] grid-cols-1 gap-2 overflow-y-auto pr-1 sm:grid-cols-2 xl:grid-cols-3">{radarMatches.map(({ m, n }) => (
                 <button key={m.id} onClick={() => setSelectedMatchId(m.id)} aria-pressed={selectedMatchId === m.id} className={`rounded-md border px-3 py-2 text-left text-xs ${selectedMatchId === m.id ? "border-primary bg-primary/10 ring-1 ring-primary" : "border-border bg-background hover:border-primary/50"}`}>
                   <div className="flex justify-between gap-2 text-[10px] text-muted-foreground"><span className="truncate">{m.league} {m.minute && `· ${m.minute}`}</span><span className={`shrink-0 font-mono ${n ? "text-primary" : ""}`}>{n} merc.</span></div>
                   <div className="flex justify-between font-medium"><span className="truncate">{m.home}</span><span className="font-mono">{m.homeScore}</span></div>
                   <div className="flex justify-between font-medium"><span className="truncate">{m.away}</span><span className="font-mono">{m.awayScore}</span></div>
+                  <div className="mt-1 text-[10px] text-muted-foreground">{m.source === "api-football" ? "API-Football" : "iSports"} · {m.integrity?.state === "verified" ? "Fontes conferidas" : m.integrity?.state === "conflict" ? "Divergência" : m.integrity?.state === "stale" ? "Dados atrasados" : "Fonte única"}</div>
                 </button>))}</div>}
         </section>
 
@@ -296,6 +316,7 @@ function Index() {
                   </div>
                   <h3 className="mt-1.5 font-semibold">{m.question}</h3>
                   <p className="mt-1 text-xs text-muted-foreground">{m.reasons.join(" · ")}</p>
+                  {botOn && !m.signalEligible && <p className="mt-1 text-xs text-bad">{m.blockReasons.join(" · ")}</p>}
                 </div>
                 <div className="grid grid-cols-3 gap-6 font-mono text-xs md:w-80">
                   <div><div className="text-muted-foreground">Entrada</div><div className="font-semibold">{m.pick} {odd}x</div><div className="text-muted-foreground">{pct(m.prices[0])} / {pct(m.prices[1])}</div></div>
@@ -317,10 +338,12 @@ function Index() {
               <span className="truncate">{selectedMatch.home}</span><span className="font-mono">{selectedMatch.homeScore}</span>
               <span className="truncate">{selectedMatch.away}</span><span className="font-mono">{selectedMatch.awayScore}</span>
             </div>
+            <p className="mt-2 text-[11px] text-muted-foreground">{selectedMatch.source === "api-football" ? "API-Football" : "iSports"} · {selectedMatch.integrity?.state === "verified" ? "Placar, período e dados disponíveis conferidos" : "Conferência parcial entre fontes"}</p>
+            {selectedMatch.integrity?.reasons.map((reason) => <p key={reason} className="mt-1 text-xs text-bad">{reason}</p>)}
             {selectedMatch.stats ? (
               <div aria-label="Estatísticas da partida" className="mt-3 space-y-1 rounded-md bg-muted/50 p-2 text-[11px]">
                 {([["Posse (%)", "possession"], ["Chutes", "shots"], ["No alvo", "shotsOnTarget"], ["Ataques", "attacks"], ["Ataques perigosos", "dangerousAttacks"], ["Escanteios", "corners"]] as const).map(([label, k]) => {
-                  const [h, a] = selectedMatch.stats![k];
+                  const [h, a] = selectedMatch.stats?.[k] ?? [0, 0];
                   const pct = h + a > 0 ? (h / (h + a)) * 100 : 50;
                   return (
                     <div key={k} className="grid grid-cols-[2rem_minmax(0,1fr)_2rem] items-center gap-2">
@@ -355,6 +378,7 @@ function Index() {
                   </div>))}</div>
                 <p className="mt-2 text-[11px] text-muted-foreground">{pickedMarket.reasons.join(" · ")}</p>
               </div>
+              {!pickedMarket.signalEligible && <p role="alert" className="border-l-2 border-bad pl-2 text-xs text-bad">Sinal bloqueado: {pickedMarket.blockReasons.join(" · ")}</p>}
               <div>
                 <div className="mb-2 text-xs font-semibold uppercase text-muted-foreground">Simulador de entrada</div>
                 <label className="block text-xs">Valor da entrada (US$)
@@ -371,7 +395,7 @@ function Index() {
               </div>
               <div>
                 <div className="mb-2 text-xs font-semibold uppercase text-muted-foreground">Diagnóstico com IA</div>
-                <button onClick={() => diag.mutate(pickedMarket.id)} disabled={diag.isPending} className="h-9 w-full rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground disabled:opacity-60">{diag.isPending ? "Analisando..." : "Gerar diagnóstico"}</button>
+                <Button onClick={() => diag.mutate(pickedMarket.id)} disabled={diag.isPending || !pickedMarket.signalEligible} className="h-9 w-full rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground disabled:opacity-60">{diag.isPending ? "Analisando..." : "Gerar diagnóstico"}</Button>
                 {diag.isError && <p className="mt-2 text-xs text-bad">Não foi possível gerar o diagnóstico agora.</p>}
                 {diag.data && diag.variables === pickedMarket.id && (!diag.data.ok ? <p className="mt-2 text-xs text-bad">{diag.data.error}</p> : <div className="mt-3 space-y-2 text-xs">
                   <div>Qualidade da entrada: <span className={`rounded px-1.5 py-0.5 font-semibold ${diag.data.diagnosis.quality === "Boa" ? "bg-good/15 text-good" : diag.data.diagnosis.quality === "Regular" ? "bg-warn/15 text-warn" : "bg-bad/15 text-bad"}`}>{diag.data.diagnosis.quality}</span></div>

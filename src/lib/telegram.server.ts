@@ -1,4 +1,4 @@
-import { analyze } from "./scoring";
+import { analyzeLive } from "./scoring";
 import { findLiveMatch } from "./live";
 import { fetchLiveScores, fetchPolymarketMarkets } from "./markets.server";
 import { fetchCompletedMatches } from "./results.server";
@@ -75,9 +75,10 @@ async function radarReply(): Promise<string> {
   const rows = markets
     .map((market) => {
       const match = findLiveMatch(market, live.matches, Date.now());
-      return match ? { market, match, analysis: analyze(market, match.stats) } : null;
+      return match ? { market, match, analysis: analyzeLive(market, match) } : null;
     })
     .filter((row) => row !== null)
+    .filter((row) => row.analysis.signalEligible)
     .sort((a, b) => b.analysis.score - a.analysis.score)
     .slice(0, 5);
   if (!rows.length) return "Nenhum mercado ao vivo encontrado agora.";

@@ -84,6 +84,7 @@ export function normalizeFootball(rows: unknown[], at: number): LiveMatch[] {
     const elapsed = d.fixture.status.elapsed;
     return [{ id: `af:${d.fixture.id}`, league: d.league.name, home: d.teams.home.name, away: d.teams.away.name,
       homeScore: d.goals.home, awayScore: d.goals.away, kickoff: d.fixture.timestamp * 1000,
+      homeTeamId: d.teams.home.id, awayTeamId: d.teams.away.id,
       status, minute: elapsed !== null ? `${elapsed}′ · ${PHASE[status] ?? ""}` : PHASE[status] ?? "",
       ...(elapsed !== null ? { elapsed } : {}), source: "api-football", observedAt: at }];
   });
@@ -97,14 +98,19 @@ export async function footballJson(path: string): Promise<unknown[]> {
   });
   const envelope = z.object({ errors: z.union([z.array(z.unknown()), z.record(z.string(), z.unknown())]), response: z.array(z.unknown()) }).parse(json);
   const errors = Object.keys(envelope.errors);
-  if (errors.length) throw new ProviderError(errors.some((key) => /rate|limit|requests/i.test(key)) ? 429 : 422);
+  if (errors.length) {
+    const message = JSON.stringify(envelope.errors);
+    if (/suspend/i.test(message)) throw new ProviderError(403, 0, "Conta API-Football suspensa; reative-a no provedor");
+    throw new ProviderError(/rate|limit|requests/i.test(message) ? 429 : 422);
+  }
   return envelope.response;
 }
 
 const F_STAT: Record<string, number> = { "Ball Possession": 14, "Total Shots": 3, "Shots on Goal": 4, "Corner Kicks": 6, "Attacks": 43, "Dangerous Attacks": 44 };
-export function normalizeFootballStats(rows: unknown[]): { stats: MatchStats; keys: (keyof MatchStats)[] } | null {
+export function normalizeFootballStats(rows: unknown[], homeTeamId?: number, awayTeamId?: number): { stats: MatchStats; keys: (keyof MatchStats)[] } | null {
   const p = z.array(z.object({ team: z.object({ id: z.number() }), statistics: z.array(z.object({ type: z.string(), value: z.union([z.number(), z.string(), z.null()]) })) })).safeParse(rows);
-  const h = p.data?.[0], a = p.data?.[1];
+  const h = homeTeamId === undefined ? p.data?.[0] : p.data?.find((row) => row.team.id === homeTeamId);
+  const a = awayTeamId === undefined ? p.data?.[1] : p.data?.find((row) => row.team.id === awayTeamId);
   if (!p.success || !h || !a) return null;
   return normalizeStats(h.statistics.flatMap((stat) => {
     const other = a.statistics.find((s) => s.type === stat.type);
@@ -125,7 +131,7 @@ export async function readFootball(): Promise<LiveMatch[] | null> {
     const match = due[(statsCursor + i) % due.length];
     if (!match) continue;
     const result = await footballTransport.read(`stats:${match.id}`, () => footballJson(`fixtures/statistics?fixture=${encodeURIComponent(match.id.slice(3))}`)).catch(() => null);
-    const normalized = result ? normalizeFootballStats(result.value) : null;
+     const normalized = result ? normalizeFootballStats(result.value, match.homeTeamId, match.awayTeamId) : null;
     if (result && normalized) footballStats.set(match.id, { at: result.at, ...normalized });
   }
   statsCursor += 2;

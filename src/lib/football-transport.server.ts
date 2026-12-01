@@ -1,7 +1,7 @@
 import type { ApiHealth } from "./markets.functions";
 
 export class ProviderError extends Error {
-  constructor(public status: number, public retryAfterMs = 0) { super(`HTTP ${status}`); }
+  constructor(public status: number, public retryAfterMs = 0, public safeDetail?: string) { super(`HTTP ${status}`); }
 }
 
 export class FootballTransport {
@@ -38,7 +38,7 @@ export class FootballTransport {
           this.health.failures++;
           const status = error instanceof ProviderError ? error.status : 503;
           this.health.state = status === 429 ? "limited" : "offline";
-          this.health.detail = status === 429 ? "Cota ou limite do provedor atingido" : `Falha na consulta (HTTP ${status})`;
+          this.health.detail = error instanceof ProviderError && error.safeDetail ? error.safeDetail : status === 429 ? "Cota ou limite do provedor atingido" : `Falha na consulta (HTTP ${status})`;
           // Never log URLs, headers, provider bodies or exceptions containing credentials.
           console.warn("football_provider", { provider: this.health.id, endpoint, status, attempt: attempt + 1 });
           if (status === 429) {

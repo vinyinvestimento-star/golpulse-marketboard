@@ -24,9 +24,12 @@ export async function loadRadarSnapshot(
     }
     return { rows, live };
   } catch {
+    const stale = (match: LiveMatch): LiveMatch => ({ ...match, integrity: {
+      state: "stale", reasons: ["Atualização falhou; sinais bloqueados até reconectar"], sources: match.integrity?.sources ?? [],
+    } });
     return {
-      rows: previous?.rows ?? [],
-      live: previous?.live ?? { configured: true, matches: [] },
+      rows: previous?.rows.map((row) => ({ ...row, lm: stale(row.lm) })) ?? [],
+      live: previous ? { ...previous.live, matches: previous.live.matches.map(stale) } : { configured: true, matches: [] },
       connectionError: previous
         ? "Não foi possível atualizar. Os últimos dados exibidos podem estar desatualizados. Tente novamente."
         : "Não foi possível conectar para carregar os jogos. Tente novamente.",

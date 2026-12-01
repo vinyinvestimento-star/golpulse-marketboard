@@ -1,6 +1,7 @@
-import type { Market, MatchStats } from "./markets.functions";
+import { signalBlockReasons } from "./football-integrity";
+import type { LiveMatch, Market, MatchStats } from "./markets.functions";
 
-export type Verdict = "Entrada Forte" | "Observar" | "Evitar";
+export type Verdict = "Entrada Forte" | "Observar" | "Evitar" | "Bloqueado";
 export type Analysis = Market & {
   score: number;
   verdict: Verdict;
@@ -69,4 +70,12 @@ export function simulateEntry(stake: number, price: number) {
   if (!(stake > 0) || !(price > 0) || price >= 1) return null;
   const shares = stake / price;
   return { shares, odd: 1 / price, payout: shares, profit: shares - stake, loss: stake, breakEven: price };
+}
+
+/** All live consumers share this safety gate; the raw analytical score stays unchanged. */
+export function analyzeLive(market: Market, match?: LiveMatch, now = Date.now()) {
+  const analysis = analyze(market, match?.stats);
+  const blockReasons = signalBlockReasons(analysis.score, match, now);
+  return { ...analysis, verdict: blockReasons.length ? "Bloqueado" as const : analysis.verdict,
+    signalEligible: blockReasons.length === 0, blockReasons };
 }

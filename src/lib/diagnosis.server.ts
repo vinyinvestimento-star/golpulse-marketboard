@@ -1,5 +1,5 @@
 import { generateResponse, GatewayError, PaymentRequiredError, RateLimitError } from "@lovable.dev/ai-gateway";
-import { analyze } from "./scoring";
+import { analyzeLive } from "./scoring";
 import { findLiveMatch } from "./live";
 import { fetchLiveScores, fetchPolymarketMarkets } from "./markets.server";
 import type { Diagnosis, DiagnosisResponse } from "./diagnosis.types";
@@ -28,7 +28,8 @@ export async function diagnoseMarket(marketId: string): Promise<DiagnosisRespons
   if (!market) return { ok: false, error: "Mercado não encontrado ou já fechado." };
   const match = findLiveMatch(market, live.matches, Date.now());
   if (!match) return { ok: false, error: "Esta partida não está mais ao vivo." };
-  const a = analyze(market, match.stats);
+  const a = analyzeLive(market, match);
+  if (!a.signalEligible) return { ok: false, error: `Sinal bloqueado: ${a.blockReasons.join(" · ")}` };
   const snapshot = {
     partida: { campeonato: match.league, mandante: match.home, visitante: match.away, placar: `${match.homeScore}-${match.awayScore}`, momento: match.minute, estatisticas_mandante_visitante: match.stats ?? "indisponíveis" },
     mercado: { titulo: market.question, resultados: market.outcomes, precos: market.prices, spread: market.spread, volume_24h_usd: market.volume24h, liquidez_usd: market.liquidity },

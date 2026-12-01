@@ -16,7 +16,9 @@ describe("Radar connection recovery", () => {
   });
   it("keeps the last snapshot when the livescore request fails", async () => {
     const result = await loadRadarSnapshot(async () => [market], disconnected, previous);
-    expect(result.rows).toEqual(previous.rows);
+    expect(result.rows[0]?.m).toEqual(market);
+    expect(result.rows[0]?.lm.integrity?.state).toBe("stale");
+    expect(result.live.matches[0]?.integrity?.state).toBe("stale");
     expect(result.connectionError).toBeDefined();
   });
   it("returns a recoverable empty state on an initial connection failure", async () => {

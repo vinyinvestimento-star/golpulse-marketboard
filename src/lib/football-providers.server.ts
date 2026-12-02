@@ -41,7 +41,7 @@ export function normalizeISports(rows: unknown[], at: number): LiveMatch[] {
 async function isportsJson(path: string): Promise<unknown> {
   const key = process.env["ISPORTS_API_KEY"];
   if (!key) throw new ProviderError(401);
-  const json = await isportsTransport.json(`http://api.isportsapi.com/sport/football/${path}?api_key=${encodeURIComponent(key)}`);
+  const json = await isportsTransport.json(`https://api.isportsapi.com/sport/football/${path}?api_key=${encodeURIComponent(key)}`);
   const envelope = z.object({ code: z.number(), data: z.array(z.unknown()).optional() }).parse(json);
   if (envelope.code !== 0) throw new ProviderError(envelope.code === 1007 || envelope.code === 1008 ? 429 : 502);
   return envelope.data ?? [];

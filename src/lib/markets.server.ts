@@ -1,4 +1,5 @@
 import { fetchMultiApiLiveScores } from "./football-live.server";
+import { RequestWork } from "./request-work.server";
 import type { LiveScores, Market, MatchStats } from "./markets.functions";
 
 function parseArr(v: unknown): string[] {
@@ -16,7 +17,7 @@ function parseArr(v: unknown): string[] {
 
 const MARKET_PAGE_SIZE = 50;
 let marketCache: { at: number; value: Market[] } | undefined;
-let marketsInFlight: Promise<Market[]> | undefined;
+const marketsWork = new RequestWork<Market[]>();
 
 async function fetchAllMarketPages(): Promise<Market[]> {
   const raw = new Map<string, Record<string, unknown>>();
@@ -56,16 +57,11 @@ async function fetchAllMarketPages(): Promise<Market[]> {
 
 export async function fetchPolymarketMarkets(): Promise<Market[]> {
   if (marketCache && Date.now() - marketCache.at < 60000) return marketCache.value;
-  if (marketsInFlight) return marketsInFlight;
-  marketsInFlight = fetchAllMarketPages().then((value) => {
+  return marketsWork.run("markets", async () => {
+    const value = await fetchAllMarketPages();
     marketCache = { at: Date.now(), value };
     return value;
   });
-  try {
-    return await marketsInFlight;
-  } finally {
-    marketsInFlight = undefined;
-  }
 }
 
 // iSports /football/stats type codes

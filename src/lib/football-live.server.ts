@@ -1,9 +1,10 @@
 import type { LiveMatch, LiveScores } from "./markets.functions";
 import { isFresh, reconcileSources, sameFixture } from "./football-integrity";
 import { readISports, isportsTransport } from "./football-providers.server";
+import { RequestWork } from "./request-work.server";
 
 let cache: { at: number; value: LiveScores } | undefined;
-let inFlight: Promise<LiveScores> | undefined;
+const liveWork = new RequestWork<LiveScores>();
 let identities: LiveMatch[] = [];
 const clockHistory = new Map<string, { elapsed: number; changedAt: number }>();
 
@@ -48,7 +49,5 @@ async function refresh(): Promise<LiveScores> {
 
 export async function fetchMultiApiLiveScores(): Promise<LiveScores> {
   if (cache && Date.now() - cache.at < 60_000) return { ...cache.value, providers: [{ ...isportsTransport.health }] };
-  if (inFlight) return inFlight;
-  inFlight = refresh();
-  try { return await inFlight; } finally { inFlight = undefined; }
+  return liveWork.run("live", refresh);
 }

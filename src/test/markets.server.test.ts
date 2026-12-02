@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("@tanstack/react-start/server", () => {
+  const request = new Request("https://app.test/radar");
+  return { getRequest: () => request };
+});
+
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.resetModules();

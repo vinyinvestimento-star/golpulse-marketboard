@@ -1,4 +1,5 @@
 import type { ApiHealth } from "./markets.functions";
+import { RequestWork } from "./request-work.server";
 
 export class ProviderError extends Error {
   constructor(public status: number, public retryAfterMs = 0, public safeDetail?: string) { super(`HTTP ${status}`); }
@@ -7,7 +8,7 @@ export class ProviderError extends Error {
 export class FootballTransport {
   readonly health: ApiHealth;
   private cache = new Map<string, { at: number; value: unknown }>();
-  private inFlight = new Map<string, Promise<unknown>>();
+  private work = new RequestWork<{ value: unknown; at: number }>();
   private calls: number[] = [];
   private cooldownUntil = 0;
   constructor(id: ApiHealth["id"], name: string, private maxPerMinute: number) {
@@ -16,8 +17,6 @@ export class FootballTransport {
   async read<T>(endpoint: string, request: () => Promise<T>, ttl = 60_000): Promise<{ value: T; at: number }> {
     const cached = this.cache.get(endpoint);
     if (cached && Date.now() - cached.at < ttl) { this.health.cacheHits++; return { value: cached.value as T, at: cached.at }; }
-    const existing = this.inFlight.get(endpoint);
-    if (existing) return existing as Promise<{ value: T; at: number }>;
     const run = async () => {
       for (let attempt = 0; attempt < 3; attempt++) {
         const now = Date.now();
@@ -52,9 +51,7 @@ export class FootballTransport {
       }
       throw new Error("Consulta indisponível");
     };
-    const promise = run();
-    this.inFlight.set(endpoint, promise);
-    try { return await promise; } finally { this.inFlight.delete(endpoint); }
+    return this.work.run(endpoint, run) as Promise<{ value: T; at: number }>;
   }
   async json(url: string, headers?: HeadersInit): Promise<unknown> {
     const response = await fetch(url, { ...(headers ? { headers } : {}), signal: AbortSignal.timeout(5000), redirect: "manual" });

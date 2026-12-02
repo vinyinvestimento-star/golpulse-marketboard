@@ -1,6 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { FootballTransport, ProviderError } from "@/lib/football-transport.server";
 
+vi.mock("@tanstack/react-start/server", () => {
+  const request = new Request("https://app.test/radar");
+  return { getRequest: () => request };
+});
+
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 describe("per-instance provider transport", () => {
   it("shares cache and in-flight requests for 60 seconds", async () => {

@@ -1,26 +1,31 @@
-# Golpulse Marketboard
+# GolPulse MarketBoard
 
-Quero copiar esse site https://market-matchday-compass.lovable.app/ e colocar uma api isports
+Painel de mercados de futebol ao vivo da Polymarket, com dados esportivos de duas fontes:
 
-This project was built with [Lovable](https://lovable.dev).
+- **iSports** — provedor principal.
+- **Sportmonks Football API v3** — provedor secundário/fallback.
+
+O fluxo de futebol não utiliza API-Football. O painel aplica validação de partidas, reconciliação entre fontes e bloqueia sinais quando os dados estão atrasados ou conflitantes. O score mínimo de elegibilidade é 70/100; ele mede os critérios configurados do mercado e não representa uma probabilidade garantida de acerto.
 
 **Live app**: https://golpulse-marketboard.lovable.app
 
-## Build with Lovable
+## Secrets do servidor
 
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/31761ec6-6f4c-4b00-94c1-080b769b78c0).
+Configure somente no ambiente/Secrets do servidor Lovable:
 
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
+- `ISPORTS_API_KEY`
+- `SPORTMONKS_API_TOKEN`
 
-## Development
+Nunca coloque essas credenciais no código do frontend, em arquivos versionados ou em mensagens públicas. A cobertura do endpoint de livescores do Sportmonks depende do plano contratado.
 
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+## Desenvolvimento
 
 ```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
+npm install
 npm run dev
+npm test
+npm run lint
+npm run build
 ```
+
+As alterações feitas no branch principal do GitHub sincronizam com o editor Lovable; publicar a aplicação no Lovable é uma etapa separada.

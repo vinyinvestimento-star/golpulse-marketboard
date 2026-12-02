@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { normalizeFootball, normalizeFootballStats, normalizeISports, normalizeStats } from "@/lib/football-providers.server";
+import { normalizeISports, normalizeSportmonks, normalizeStats } from "@/lib/football-providers.server";
 
 describe("provider normalization", () => {
   it("normalizes iSports live score and explicit minute, rejecting non-live and invalid rows", () => {

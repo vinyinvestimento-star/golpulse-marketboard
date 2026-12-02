@@ -9,24 +9,39 @@ describe("provider normalization", () => {
     expect(matches[0]?.elapsed).toBe(65);
     expect(matches[0]?.homeScore).toBe(2);
     expect(matches[0]?.observedAt).toBe(123);
+    expect(matches[0]?.source).toBe("isports");
   });
   it("does not invent a provider minute", () => {
     const rows = normalizeISports([{ matchId: 1, leagueName: "Liga", homeName: "Alpha", awayName: "Beta", homeScore: 0, awayScore: 0, status: 1, matchTime: 1_800_000_000 }], 123);
     expect(rows[0]?.elapsed).toBeUndefined();
   });
-  it("normalizes API-Football independently", () => {
-    const matches = normalizeFootball([{ fixture: { id: 2, timestamp: 1_800_000_000, status: { short: "2H", elapsed: 65 } }, league: { name: "Liga" }, teams: { home: { id: 10, name: "Alpha" }, away: { id: 20, name: "Beta" } }, goals: { home: 2, away: 0 } }], 123);
-    expect(matches[0]?.source).toBe("api-football");
-    expect(matches[0]?.status).toBe(3);
-    expect(matches[0]?.elapsed).toBe(65);
+  it("normalizes Sportmonks live fixtures and scores", () => {
+    const rows = normalizeSportmonks([{
+      id: 2, starting_at_timestamp: 1_800_000_000, league: { name: "Liga" },
+      participants: [
+        { name: "Beta", meta: { location: "away" } },
+        { name: "Alpha", meta: { location: "home" } },
+      ],
+      scores: [
+        { description: "CURRENT", score: { goals: 1, participant: "home" } },
+        { description: "CURRENT", score: { goals: 0, participant: "away" } },
+      ],
+      state: { name: "2nd Half", developer_name: "2nd_half" },
+      time: { minute: 65 },
+    }], 123);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ source: "sportmonks", home: "Alpha", away: "Beta", homeScore: 1, awayScore: 0, status: 3, elapsed: 65, observedAt: 123 });
+  });
+  it("rejects non-live Sportmonks states and fixtures without both teams", () => {
+    const rows = normalizeSportmonks([
+      { id: 1, starting_at_timestamp: 1_800_000_000, participants: [{ name: "A" }, { name: "B" }], state: { developer_name: "FT" } },
+      { id: 2, starting_at_timestamp: 1_800_000_000, participants: [{ name: "A" }], state: { developer_name: "1st_half" } },
+    ], 123);
+    expect(rows).toHaveLength(0);
   });
   it("rejects invalid statistics instead of treating missing values as measurements", () => {
     const result = normalizeStats([{ type: 14, home: "101%", away: 0 }, { type: 3, home: 5, away: 2 }, { type: 4, home: "bad", away: 0 }]);
     expect(result?.keys).toEqual(["shots"]);
     expect(result?.stats.shots).toEqual([5, 2]);
-  });
-  it("orders stats by team ID even when the provider returns away first", () => {
-    const rows = [{ team: { id: 20 }, statistics: [{ type: "Ball Possession", value: "40%" }] }, { team: { id: 10 }, statistics: [{ type: "Ball Possession", value: "60%" }] }];
-    expect(normalizeFootballStats(rows, 10, 20)?.stats.possession).toEqual([60, 40]);
   });
 });

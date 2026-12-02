@@ -13,8 +13,8 @@ import { analyzeLive, money, simulateEntry, type Verdict } from "@/lib/scoring";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "GolBot — Só Jogos ao Vivo | Polymarket + iSports" },
-      { name: "description", content: "Só jogos ao vivo: mercados de futebol da Polymarket casados com o placar da iSports, com score de entrada, BACK/LAY e preços em tempo real." },
+      { title: "GolPulse MarketBoard — Futebol ao Vivo | iSports + Sportmonks" },
+      { name: "description", content: "Mercados de futebol ao vivo da Polymarket com dados iSports e Sportmonks, validação de partidas e score de mercado." },
       { property: "og:title", content: "GolBot — Só Jogos ao Vivo" },
       { property: "og:description", content: "Mercados da Polymarket ao vivo com dados iSports e Sportmonks, status das fontes e score de entrada." },
       { property: "og:type", content: "website" },
@@ -339,7 +339,7 @@ function Index() {
               <span className="truncate">{selectedMatch.home}</span><span className="font-mono">{selectedMatch.homeScore}</span>
               <span className="truncate">{selectedMatch.away}</span><span className="font-mono">{selectedMatch.awayScore}</span>
             </div>
-            <p className="mt-2 text-[11px] text-muted-foreground">iSports · {selectedMatch.integrity?.state === "verified" ? "Placar, período e dados disponíveis conferidos" : "Conferência parcial entre fontes"}</p>
+            <p className="mt-2 text-[11px] text-muted-foreground">{selectedMatch.source === "sportmonks" ? "Sportmonks" : "iSports"} · {selectedMatch.integrity?.state === "verified" ? "Placar, período e dados disponíveis conferidos" : "Conferência parcial entre fontes"}</p>
             {selectedMatch.integrity?.reasons.map((reason) => <p key={reason} className="mt-1 text-xs text-bad">{reason}</p>)}
             {selectedMatch.stats ? (
               <div aria-label="Estatísticas da partida" className="mt-3 space-y-1 rounded-md bg-muted/50 p-2 text-[11px]">

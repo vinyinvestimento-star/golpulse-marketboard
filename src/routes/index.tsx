@@ -16,7 +16,7 @@ export const Route = createFileRoute("/")({
     meta: [
       { title: "GolPulse MarketBoard — Futebol ao Vivo | iSports" },
       { name: "description", content: "Mercados de futebol ao vivo da Polymarket com dados iSports, validação de partidas e score de mercado." },
-      { property: "og:title", content: "GolBot — Só Jogos ao Vivo" },
+      { property: "og:title", content: "GolPulse MarketBoard — Futebol e inteligência ao vivo" },
       { property: "og:description", content: "Mercados da Polymarket ao vivo com dados iSports, status da fonte e score de entrada." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -206,8 +206,8 @@ function Index() {
       <header className="border-b border-border bg-card">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4">
           <div>
-            <div className="flex items-center gap-2"><span className="text-lg font-bold">GolBot</span><span className="rounded bg-primary/10 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-primary">SÓ AO VIVO</span></div>
-            <p className="text-xs text-muted-foreground">Mercados da Polymarket ao vivo · fonte iSports</p>
+            <div className="flex items-center gap-2"><span className="text-lg font-bold">GolPulse</span><span className="rounded bg-primary/10 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-primary">SÓ AO VIVO</span></div>
+            <p className="text-xs text-muted-foreground">Central de inteligência do futebol · iSports + IA</p>
             <p className="text-[10px] text-muted-foreground">{live.fetchedAt ? `Dados de futebol atualizados às ${new Date(live.fetchedAt).toLocaleTimeString("pt-BR")}` : "Aguardando atualização dos dados de futebol"}</p>
           </div>
           <div className="flex items-center gap-2">

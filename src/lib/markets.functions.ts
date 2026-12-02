@@ -28,7 +28,7 @@ export type LiveMatch = {
   kickoff: number;
   stats?: MatchStats;
   elapsed?: number;
-  source?: "isports" | "api-football";
+  source?: "isports" | "sportmonks";
   homeTeamId?: number;
   awayTeamId?: number;
   observedAt?: number;

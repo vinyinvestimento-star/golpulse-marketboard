@@ -21,8 +21,8 @@ describe("per-instance provider transport", () => {
     expect(request).toHaveBeenCalledTimes(2);
   });
   it("enforces the request budget independently per instance", async () => {
-    const first = new FootballTransport("api-football", "Fallback", 1);
-    const second = new FootballTransport("api-football", "Fallback", 1);
+    const first = new FootballTransport("sportmonks", "Sportmonks", 1);
+    const second = new FootballTransport("sportmonks", "Sportmonks", 1);
     const request = vi.fn().mockResolvedValue([]);
     await first.read("live", request);
     await expect(first.read("stats", request)).rejects.toMatchObject({ status: 429 });
@@ -50,7 +50,7 @@ describe("per-instance provider transport", () => {
     await expect(transport.read("live", request)).rejects.toMatchObject({ status: 429 });
     await expect(transport.read("stats", request)).rejects.toMatchObject({ status: 429 });
     expect(request).toHaveBeenCalledTimes(1);
-    const other = new FootballTransport("api-football", "Fallback", 6);
+    const other = new FootballTransport("sportmonks", "Sportmonks", 6);
     const unauthorized = vi.fn().mockRejectedValue(new ProviderError(401));
     await expect(other.read("live", unauthorized)).rejects.toMatchObject({ status: 401 });
     expect(unauthorized).toHaveBeenCalledTimes(1);

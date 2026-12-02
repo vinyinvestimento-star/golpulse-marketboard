@@ -10,7 +10,7 @@ async function fetchFinishedForDate(date: string): Promise<Omit<FinishedMatch, "
   const key = process.env["ISPORTS_API_KEY"];
   if (!key) throw new Error("ISPORTS_NOT_CONFIGURED");
   const res = await fetch(
-    `http://api.isportsapi.com/sport/football/schedule?api_key=${encodeURIComponent(key)}&date=${date}`,
+    `https://api.isportsapi.com/sport/football/schedule?api_key=${encodeURIComponent(key)}&date=${date}`,
   );
   if (!res.ok) throw new Error(`iSports ${res.status}`);
   const json = (await res.json()) as {

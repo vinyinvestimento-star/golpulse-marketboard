@@ -13,10 +13,10 @@ import { analyzeLive, money, simulateEntry, type Verdict } from "@/lib/scoring";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "GolBot — Só Jogos ao Vivo | Polymarket + iSports" },
-      { name: "description", content: "Só jogos ao vivo: mercados de futebol da Polymarket casados com o placar da iSports, com score de entrada, BACK/LAY e preços em tempo real." },
+      { title: "GolPulse MarketBoard — Futebol ao Vivo | iSports + Sportmonks" },
+      { name: "description", content: "Mercados de futebol ao vivo da Polymarket com dados iSports e Sportmonks, validação de partidas e score de mercado." },
       { property: "og:title", content: "GolBot — Só Jogos ao Vivo" },
-      { property: "og:description", content: "Mercados da Polymarket que estão em jogo agora, com placar iSports e score de entrada." },
+      { property: "og:description", content: "Mercados da Polymarket ao vivo com dados iSports e Sportmonks, status das fontes e score de entrada." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -191,7 +191,7 @@ function Index() {
       ? "Toque na estrela de um mercado para salvá-lo nos favoritos."
       : "Nenhum favorito em jogo agora ou com estes filtros."
     : !live.configured
-      ? "Adicione sua chave da iSports para ver os jogos ao vivo."
+      ? "Configure ISPORTS_API_KEY ou SPORTMONKS_API_TOKEN para ver os jogos ao vivo."
       : live.error
         ? `iSports: ${live.error}`
         : liveMatches.length === 0
@@ -204,7 +204,8 @@ function Index() {
         <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4">
           <div>
             <div className="flex items-center gap-2"><span className="text-lg font-bold">GolBot</span><span className="rounded bg-primary/10 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-primary">SÓ AO VIVO</span></div>
-            <p className="text-xs text-muted-foreground">Mercados da Polymarket que estão em jogo agora, com placar da iSports</p>
+            <p className="text-xs text-muted-foreground">Mercados da Polymarket ao vivo · dados iSports + Sportmonks</p>
+            <p className="text-[10px] text-muted-foreground">{live.fetchedAt ? `Dados de futebol atualizados às ${new Date(live.fetchedAt).toLocaleTimeString("pt-BR")}` : "Aguardando atualização dos dados de futebol"}</p>
           </div>
           <div className="flex items-center gap-2">
           <button onClick={toggleBot} role="switch" aria-checked={botOn} aria-label="Ligar ou desligar o bot" className={`flex shrink-0 items-center gap-2 rounded-md border px-3 py-2 text-xs font-semibold shadow-sm ${botOn ? "border-good bg-good/15 text-good" : "border-border bg-card text-muted-foreground"}`}>
@@ -219,7 +220,7 @@ function Index() {
 
       <main className="mx-auto max-w-6xl space-y-4 px-5 py-5">
         <section aria-label="Status das APIs" className="border-b border-border pb-3">
-          <div className="mb-2 flex flex-wrap justify-between gap-2 text-xs"><strong>Fontes de futebol</strong><span className="text-muted-foreground">iSports · Limites por instância</span></div>
+          <div className="mb-2 flex flex-wrap justify-between gap-2 text-xs"><strong>Fontes de futebol</strong><span className="text-muted-foreground">iSports principal · Sportmonks reserva</span></div>
           <div className="grid gap-3 sm:grid-cols-2">{live.providers?.map((provider) => (
             <div key={provider.id} className="min-w-0 text-xs">
               <div className="flex flex-wrap items-center gap-2"><strong>{provider.name}</strong><span className={provider.state === "online" ? "text-good" : provider.state === "degraded" || provider.state === "limited" ? "text-warn" : "text-bad"}>{({ online: "Online", degraded: "Parcial", offline: "Indisponível", unconfigured: "Não configurada", limited: "Limitada" })[provider.state]}</span></div>
@@ -239,14 +240,14 @@ function Index() {
             <span className="font-mono text-xs text-muted-foreground">{liveMatches.length} jogos</span>
           </div>
           {connectionError && !liveMatches.length ? <p className="text-xs text-muted-foreground">Aguardando conexão para carregar os jogos.</p>
-            : !live.configured ? <p className="text-xs text-muted-foreground">Adicione sua chave da iSports para ver placares ao vivo.</p>
+            : !live.configured ? <p className="text-xs text-muted-foreground">Configure ISPORTS_API_KEY ou SPORTMONKS_API_TOKEN para ver placares ao vivo.</p>
             : liveMatches.length === 0 ? <p className="text-xs text-muted-foreground">Nenhum jogo ao vivo agora.</p>
             : <div className="grid max-h-[420px] grid-cols-1 gap-2 overflow-y-auto pr-1 sm:grid-cols-2 xl:grid-cols-3">{radarMatches.map(({ m, n }) => (
                 <button key={m.id} onClick={() => setSelectedMatchId(m.id)} aria-pressed={selectedMatchId === m.id} className={`rounded-md border px-3 py-2 text-left text-xs ${selectedMatchId === m.id ? "border-primary bg-primary/10 ring-1 ring-primary" : "border-border bg-background hover:border-primary/50"}`}>
                   <div className="flex justify-between gap-2 text-[10px] text-muted-foreground"><span className="truncate">{m.league} {m.minute && `· ${m.minute}`}</span><span className={`shrink-0 font-mono ${n ? "text-primary" : ""}`}>{n} merc.</span></div>
                   <div className="flex justify-between font-medium"><span className="truncate">{m.home}</span><span className="font-mono">{m.homeScore}</span></div>
                   <div className="flex justify-between font-medium"><span className="truncate">{m.away}</span><span className="font-mono">{m.awayScore}</span></div>
-                  <div className="mt-1 text-[10px] text-muted-foreground">iSports · {m.integrity?.state === "verified" ? "Fontes conferidas" : m.integrity?.state === "conflict" ? "Divergência" : m.integrity?.state === "stale" ? "Dados atrasados" : "Fonte única"}</div>
+                  <div className="mt-1 text-[10px] text-muted-foreground">{m.source === "sportmonks" ? "Sportmonks" : "iSports"} · {m.integrity?.state === "verified" ? "Fontes conferidas" : m.integrity?.state === "conflict" ? "Divergência" : m.integrity?.state === "stale" ? "Dados atrasados" : "Fonte única"}</div>
                 </button>))}</div>}
         </section>
 
@@ -338,7 +339,7 @@ function Index() {
               <span className="truncate">{selectedMatch.home}</span><span className="font-mono">{selectedMatch.homeScore}</span>
               <span className="truncate">{selectedMatch.away}</span><span className="font-mono">{selectedMatch.awayScore}</span>
             </div>
-            <p className="mt-2 text-[11px] text-muted-foreground">iSports · {selectedMatch.integrity?.state === "verified" ? "Placar, período e dados disponíveis conferidos" : "Conferência parcial entre fontes"}</p>
+            <p className="mt-2 text-[11px] text-muted-foreground">{selectedMatch.source === "sportmonks" ? "Sportmonks" : "iSports"} · {selectedMatch.integrity?.state === "verified" ? "Placar, período e dados disponíveis conferidos" : "Conferência parcial entre fontes"}</p>
             {selectedMatch.integrity?.reasons.map((reason) => <p key={reason} className="mt-1 text-xs text-bad">{reason}</p>)}
             {selectedMatch.stats ? (
               <div aria-label="Estatísticas da partida" className="mt-3 space-y-1 rounded-md bg-muted/50 p-2 text-[11px]">

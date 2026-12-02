@@ -21,7 +21,7 @@ describe("football safety rules", () => {
     expect(isFresh(match({ stats, statsObservedAt: now - 120_001 }), now)).toBe(false);
   });
   it("blocks conflicting score data without changing the analytical score", () => {
-    const matches = reconcileSources([match()], [match({ id: "af:2", source: "api-football", awayScore: 1 })], now);
+    const matches = reconcileSources([match()], [match({ id: "sm:2", source: "sportmonks", awayScore: 1 })], now);
     const analysis = analyzeLive(market, matches[0], now);
     expect(analysis.score).toBe(100);
     expect(analysis.verdict).toBe("Bloqueado");
@@ -35,15 +35,15 @@ describe("football safety rules", () => {
     expect(dataConflicts(match({ stats }), match({ stats: { ...stats, shotsOnTarget: [7, 2] } }))).not.toHaveLength(0);
   });
   it("deduplicates independent providers and keeps the primary source", () => {
-    const matches = reconcileSources([match()], [match({ id: "af:2", source: "api-football" })], now);
+    const matches = reconcileSources([match()], [match({ id: "sm:2", source: "sportmonks" })], now);
     expect(matches).toHaveLength(1);
     expect(matches[0]?.source).toBe("isports");
     expect(matches[0]?.integrity?.state).toBe("verified");
   });
   it("uses fresh fallback instead of stale primary and preserves the primary ID", () => {
-    const matches = reconcileSources([match({ observedAt: now - 130_000 })], [match({ id: "af:2", source: "api-football", homeScore: 2 })], now);
+    const matches = reconcileSources([match({ observedAt: now - 130_000 })], [match({ id: "sm:2", source: "sportmonks", homeScore: 2 })], now);
     expect(matches).toHaveLength(1);
-    expect(matches[0]?.source).toBe("api-football");
+    expect(matches[0]?.source).toBe("sportmonks");
     expect(matches[0]?.id).toBe("1");
     expect(matches[0]?.homeScore).toBe(2);
     expect(signalBlockReasons(90, matches[0], now)).toEqual([]);

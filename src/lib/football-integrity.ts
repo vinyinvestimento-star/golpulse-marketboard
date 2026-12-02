@@ -55,7 +55,7 @@ export function reconcileSources(primary: LiveMatch[], secondary: LiveMatch[], n
     }
   }
   return unique.map((match) => {
-    const peers = (match.source === "api-football" ? primary : secondary).filter((other) => sameFixture(match, other));
+    const peers = (match.source === "isports" ? secondary : primary).filter((other) => sameFixture(match, other));
     const peer = peers[0];
     const reasons = [...(match.integrity?.reasons ?? [])];
     if (peers.length > 1) reasons.push("Identidade da partida ambígua");
@@ -64,7 +64,7 @@ export function reconcileSources(primary: LiveMatch[], secondary: LiveMatch[], n
     if (peer && fresh && isFresh(peer, now)) reasons.push(...dataConflicts(match, peer));
     return { ...match, integrity: {
       state: !fresh ? "stale" : reasons.length ? "conflict" : peer && isFresh(peer, now) ? "verified" : "single",
-      reasons: [...new Set(reasons)], sources: peer ? [match.source ?? "isports", peer.source ?? "api-football"] : [match.source ?? "isports"],
+      reasons: [...new Set(reasons)], sources: peer ? [match.source ?? "isports", peer.source ?? "sportmonks"] : [match.source ?? "isports"],
     } };
   });
 }

@@ -8,6 +8,13 @@
       "when": 1795926622814,
       "tag": "0000_create_bot_results_and_telegram",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796189421830,
+      "tag": "0001_restrict_bot_score_snapshots",
+      "breakpoints": true
     }
   ]
 }

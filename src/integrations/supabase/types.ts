@@ -18,7 +18,7 @@ export type Database = {
         Row: {
           away_name: string
           captured_at: string
-          criteria: Json
+          criteria: NonNullable<Json>
           first_seen_at: string
           home_name: string
           kickoff: string | null
@@ -39,10 +39,11 @@ export type Database = {
           slug: string
           verdict: string
         }
+        ComputedFields: never
         Insert: {
           away_name: string
           captured_at?: string
-          criteria?: Json
+          criteria?: NonNullable<Json>
           first_seen_at?: string
           home_name: string
           kickoff?: string | null
@@ -66,7 +67,7 @@ export type Database = {
         Update: {
           away_name?: string
           captured_at?: string
-          criteria?: Json
+          criteria?: NonNullable<Json>
           first_seen_at?: string
           home_name?: string
           kickoff?: string | null
@@ -95,6 +96,7 @@ export type Database = {
           market_id: string
           sent_at: string
         }
+        ComputedFields: never
         Insert: {
           chat_id: number
           market_id: string
@@ -115,6 +117,7 @@ export type Database = {
           updated_at: string
           username: string | null
         }
+        ComputedFields: never
         Insert: {
           alerts_enabled?: boolean
           chat_id: number
@@ -138,6 +141,7 @@ export type Database = {
           text: string | null
           update_id: number
         }
+        ComputedFields: never
         Insert: {
           chat_id: number
           received_at?: string

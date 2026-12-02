@@ -1,28 +1,8 @@
-import { createClient } from "@supabase/supabase-js";
-import type { Database } from "@/integrations/supabase/types";
 import { didPickWin, resolvedOutcome } from "./comparison";
 import type { BotScoreSnapshot, CompletedMatchesResponse, FinishedMatch } from "./results.types";
 
 const resultCache = new Map<string, { at: number; value: Omit<FinishedMatch, "snapshots">[] }>();
 
-function publicClient() {
-  const url = process.env["SUPABASE_URL"];
-  const key = process.env["SUPABASE_PUBLISHABLE_KEY"];
-  if (!url || !key) throw new Error("Banco não configurado");
-  return createClient<Database>(url, key, {
-    auth: { storage: undefined, persistSession: false, autoRefreshToken: false },
-    global: {
-      fetch: (input, init) => {
-        const headers = new Headers(init?.headers);
-        if (key.startsWith("sb_") && headers.get("Authorization") === `Bearer ${key}`) {
-          headers.delete("Authorization");
-        }
-        headers.set("apikey", key);
-        return fetch(input, { ...init, headers });
-      },
-    },
-  });
-}
 
 async function fetchFinishedForDate(date: string): Promise<Omit<FinishedMatch, "snapshots">[]> {
   const cached = resultCache.get(date);
@@ -72,7 +52,8 @@ export async function fetchCompletedMatches(date: string): Promise<CompletedMatc
     const endDate = new Date(`${date}T00:00:00.000Z`);
     endDate.setUTCDate(endDate.getUTCDate() + 1);
     const end = endDate.toISOString();
-    const { data, error } = await publicClient()
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data, error } = await supabaseAdmin
       .from("bot_score_snapshots")
       .select("*")
       .gte("kickoff", start)

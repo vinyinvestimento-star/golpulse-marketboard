@@ -16,7 +16,7 @@ export const Route = createFileRoute("/")({
       { title: "GolBot — Só Jogos ao Vivo | Polymarket + iSports" },
       { name: "description", content: "Só jogos ao vivo: mercados de futebol da Polymarket casados com o placar da iSports, com score de entrada, BACK/LAY e preços em tempo real." },
       { property: "og:title", content: "GolBot — Só Jogos ao Vivo" },
-      { property: "og:description", content: "Mercados da Polymarket que estão em jogo agora, com placar iSports e score de entrada." },
+      { property: "og:description", content: "Mercados da Polymarket ao vivo com dados iSports e Sportmonks, status das fontes e score de entrada." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -191,7 +191,7 @@ function Index() {
       ? "Toque na estrela de um mercado para salvá-lo nos favoritos."
       : "Nenhum favorito em jogo agora ou com estes filtros."
     : !live.configured
-      ? "Adicione sua chave da iSports para ver os jogos ao vivo."
+      ? "Configure ISPORTS_API_KEY ou SPORTMONKS_API_TOKEN para ver os jogos ao vivo."
       : live.error
         ? `iSports: ${live.error}`
         : liveMatches.length === 0
@@ -205,6 +205,7 @@ function Index() {
           <div>
             <div className="flex items-center gap-2"><span className="text-lg font-bold">GolBot</span><span className="rounded bg-primary/10 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-primary">SÓ AO VIVO</span></div>
             <p className="text-xs text-muted-foreground">Mercados da Polymarket ao vivo · dados iSports + Sportmonks</p>
+            <p className="text-[10px] text-muted-foreground">{live.fetchedAt ? `Dados de futebol atualizados às ${new Date(live.fetchedAt).toLocaleTimeString("pt-BR")}` : "Aguardando atualização dos dados de futebol"}</p>
           </div>
           <div className="flex items-center gap-2">
           <button onClick={toggleBot} role="switch" aria-checked={botOn} aria-label="Ligar ou desligar o bot" className={`flex shrink-0 items-center gap-2 rounded-md border px-3 py-2 text-xs font-semibold shadow-sm ${botOn ? "border-good bg-good/15 text-good" : "border-border bg-card text-muted-foreground"}`}>
@@ -239,7 +240,7 @@ function Index() {
             <span className="font-mono text-xs text-muted-foreground">{liveMatches.length} jogos</span>
           </div>
           {connectionError && !liveMatches.length ? <p className="text-xs text-muted-foreground">Aguardando conexão para carregar os jogos.</p>
-            : !live.configured ? <p className="text-xs text-muted-foreground">Adicione sua chave da iSports para ver placares ao vivo.</p>
+            : !live.configured ? <p className="text-xs text-muted-foreground">Configure ISPORTS_API_KEY ou SPORTMONKS_API_TOKEN para ver placares ao vivo.</p>
             : liveMatches.length === 0 ? <p className="text-xs text-muted-foreground">Nenhum jogo ao vivo agora.</p>
             : <div className="grid max-h-[420px] grid-cols-1 gap-2 overflow-y-auto pr-1 sm:grid-cols-2 xl:grid-cols-3">{radarMatches.map(({ m, n }) => (
                 <button key={m.id} onClick={() => setSelectedMatchId(m.id)} aria-pressed={selectedMatchId === m.id} className={`rounded-md border px-3 py-2 text-left text-xs ${selectedMatchId === m.id ? "border-primary bg-primary/10 ring-1 ring-primary" : "border-border bg-background hover:border-primary/50"}`}>

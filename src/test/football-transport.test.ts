@@ -7,7 +7,7 @@ vi.mock("@tanstack/react-start/server", () => {
 });
 
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
-describe("per-instance provider transport", () => {
+describe("iSports transport", () => {
   it("shares cache and in-flight requests for 60 seconds", async () => {
     vi.useFakeTimers();
     const transport = new FootballTransport("isports", "iSports", 8);
@@ -20,15 +20,13 @@ describe("per-instance provider transport", () => {
     await transport.read("live", request);
     expect(request).toHaveBeenCalledTimes(2);
   });
-  it("enforces the request budget independently per instance", async () => {
-    const first = new FootballTransport("sportmonks", "Sportmonks", 1);
-    const second = new FootballTransport("sportmonks", "Sportmonks", 1);
+  it("enforces the request budget", async () => {
+    const transport = new FootballTransport("isports", "iSports", 1);
     const request = vi.fn().mockResolvedValue([]);
-    await first.read("live", request);
-    await expect(first.read("stats", request)).rejects.toMatchObject({ status: 429 });
-    await second.read("live", request);
-    expect(request).toHaveBeenCalledTimes(2);
-    expect(first.health.state).toBe("limited");
+    await transport.read("live", request);
+    await expect(transport.read("stats", request)).rejects.toMatchObject({ status: 429 });
+    expect(request).toHaveBeenCalledTimes(1);
+    expect(transport.health.state).toBe("limited");
   });
   it("retries transient failures with increasing backoff", async () => {
     vi.useFakeTimers();
@@ -50,8 +48,8 @@ describe("per-instance provider transport", () => {
     await expect(transport.read("live", request)).rejects.toMatchObject({ status: 429 });
     await expect(transport.read("stats", request)).rejects.toMatchObject({ status: 429 });
     expect(request).toHaveBeenCalledTimes(1);
-    const other = new FootballTransport("sportmonks", "Sportmonks", 6);
     const unauthorized = vi.fn().mockRejectedValue(new ProviderError(401));
+    const other = new FootballTransport("isports", "iSports second instance", 6);
     await expect(other.read("live", unauthorized)).rejects.toMatchObject({ status: 401 });
     expect(unauthorized).toHaveBeenCalledTimes(1);
   });

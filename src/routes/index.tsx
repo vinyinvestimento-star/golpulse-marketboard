@@ -2,6 +2,7 @@ import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation } from "@tanstack/react-query";
 import { getDiagnosis } from "@/lib/diagnosis.functions";
+import { getFootballTips } from "@/lib/ai-tips.functions";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { RefreshCw, Search, Radio, Star, Power } from "lucide-react";
 import { getLiveScores, getMarkets } from "@/lib/markets.functions";
@@ -147,6 +148,8 @@ function Index() {
   const [selectedMarketId, setSelectedMarketId] = useState<string | null>(null);
   const [stake, setStake] = useState("10");
   const diagnose = useServerFn(getDiagnosis);
+  const requestFootballTips = useServerFn(getFootballTips);
+  const footballTips = useMutation({ mutationFn: () => requestFootballTips() });
   const diag = useMutation({ mutationFn: (marketId: string) => diagnose({ data: { marketId } }) });
   const radarMatches = useMemo(() => {
     const n = new Map<string, number>();
@@ -249,6 +252,27 @@ function Index() {
                   <div className="flex justify-between font-medium"><span className="truncate">{m.away}</span><span className="font-mono">{m.awayScore}</span></div>
                   <div className="mt-1 text-[10px] text-muted-foreground">iSports · {m.integrity?.state === "stale" ? "Dados atrasados" : "Fonte única"}</div>
                 </button>))}</div>}
+        </section>
+
+        <section aria-label="Dicas pré-live e ao vivo com IA" className="rounded-lg border border-primary/40 bg-card p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div><div className="font-semibold text-primary">GolPulse AI · Pré-live e ao vivo</div><p className="mt-1 text-xs text-muted-foreground">OpenAI interpreta partidas e estatísticas recebidas exclusivamente da iSports.</p></div>
+            <Button onClick={() => footballTips.mutate()} disabled={footballTips.isPending} className="h-9">{footballTips.isPending ? "Analisando..." : "Gerar dicas com IA"}</Button>
+          </div>
+          {footballTips.isError && <p role="alert" className="mt-3 text-xs text-bad">Falha ao solicitar as dicas. Tente novamente.</p>}
+          {footballTips.data && (!footballTips.data.ok ? <p role="alert" className="mt-3 text-xs text-bad">{footballTips.data.error}</p> : <div className="mt-3 space-y-2">
+            <p className="text-[10px] text-muted-foreground">Atualizado às {new Date(footballTips.data.updatedAt).toLocaleTimeString("pt-BR")}. A IA não garante resultados.</p>
+            {footballTips.data.tips.length === 0 ? <p className="text-xs text-muted-foreground">Nenhuma partida elegível encontrada no calendário iSports para as próximas 24 horas.</p> : footballTips.data.tips.map((tip) => (
+              <article key={tip.matchId} className="rounded-md border border-border bg-background p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2"><strong className="text-sm">{tip.fixture}</strong><span className="rounded bg-primary/10 px-2 py-1 text-[10px] font-semibold text-primary">{tip.phase}</span></div>
+                <div className="mt-1 flex flex-wrap gap-2 text-xs"><span>{tip.verdict}</span><span>Score de análise: {tip.confidence}/100</span></div>
+                <p className="mt-2 text-xs">{tip.market}: {tip.direction}</p><p className="mt-1 text-xs text-muted-foreground">{tip.reasoning}</p>
+                {tip.missingData.length > 0 && <p className="mt-2 text-[11px] text-warn">Dados ausentes: {tip.missingData.join(" · ")}</p>}
+                {tip.risks.length > 0 && <p className="mt-1 text-[11px] text-muted-foreground">Riscos: {tip.risks.join(" · ")}</p>}
+              </article>
+            ))}
+          </div>)}
+          <p className="mt-3 text-[10px] text-muted-foreground">Pré-live depende do acesso ao endpoint Schedule & Results Basic no seu plano iSports. Sem estatísticas suficientes, a IA deve recomendar observar ou não entrar.</p>
         </section>
 
         <section className="grid grid-cols-2 gap-2 md:grid-cols-4">

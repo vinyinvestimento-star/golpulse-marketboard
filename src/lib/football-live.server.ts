@@ -1,6 +1,6 @@
 import type { LiveMatch, LiveScores } from "./markets.functions";
 import { isFresh, reconcileSources, sameFixture } from "./football-integrity";
-import { readISports, isportsTransport } from "./football-providers.server";
+import { readISports, readSportmonks, isportsTransport, sportmonksTransport } from "./football-providers.server";
 import { RequestWork } from "./request-work.server";
 
 let cache: { at: number; value: LiveScores } | undefined;
@@ -20,11 +20,10 @@ function checkClock(match: LiveMatch): LiveMatch {
 }
 
 async function refresh(): Promise<LiveScores> {
-  const results = await Promise.allSettled([readISports()]);
-  const p = results[0];
-  const primary = p?.status === "fulfilled" ? p.value : null;
-  const secondary: LiveMatch[] | null = null;
-  const providers = [{ ...isportsTransport.health }];
+  const results = await Promise.allSettled([readISports(), readSportmonks()]);
+  const primary = results[0]?.status === "fulfilled" ? results[0].value : null;
+  const secondary = results[1]?.status === "fulfilled" ? results[1].value : null;
+  const providers = [{ ...isportsTransport.health }, { ...sportmonksTransport.health }];
   let matches = reconcileSources((primary ?? []).map(checkClock), (secondary ?? []).map(checkClock));
   // Retain primary IDs across outages so selection, history and market deduplication stay stable.
   matches = matches.map((match) => {
@@ -32,22 +31,22 @@ async function refresh(): Promise<LiveScores> {
     return known ? { ...match, id: known.id } : match;
   });
   if (primary === null && secondary === null) {
-    matches = (cache?.value.matches ?? []).map((match) => ({ ...match, integrity: { state: "stale", reasons: ["iSports indisponível; sinais bloqueados"], sources: match.integrity?.sources ?? [] } }));
+    matches = (cache?.value.matches ?? []).map((match) => ({ ...match, integrity: { state: "stale", reasons: ["iSports e Sportmonks indisponíveis; sinais bloqueados"], sources: match.integrity?.sources ?? [] } }));
   }
   identities = [...matches, ...identities.filter((old) => !matches.some((m) => sameFixture(m, old)))]
     .filter((m) => Date.now() - m.kickoff < 24 * 60 * 60_000).slice(0, 1000);
   const activeClocks = new Set([...(primary ?? []), ...(secondary ?? [])].map((m) => `${m.source}:${m.id}`));
   for (const key of clockHistory.keys()) if (!activeClocks.has(key)) clockHistory.delete(key);
   const configured = providers.some((provider) => provider.state !== "unconfigured");
-  const fallbackActive = matches.some((match) => match.source === "api-football" && isFresh(match));
+  const fallbackActive = matches.some((match) => match.source === "sportmonks" && isFresh(match));
   const value: LiveScores = { configured, matches, providers, fetchedAt: Date.now(), fallbackActive,
-    ...(primary === null && secondary === null && configured ? { error: "iSports indisponível; dados retidos e sinais bloqueados." } : {}) };
+    ...(primary === null && secondary === null && configured ? { error: "iSports e Sportmonks indisponíveis; dados retidos e sinais bloqueados." } : {}) };
   console.info("football_refresh", { matches: matches.length, conflicts: matches.filter((m) => m.integrity?.state === "conflict").length, fallbackActive, sources: providers.map((p) => ({ id: p.id, state: p.state, requests: p.requests })) });
   cache = { at: Date.now(), value };
   return value;
 }
 
 export async function fetchMultiApiLiveScores(): Promise<LiveScores> {
-  if (cache && Date.now() - cache.at < 60_000) return { ...cache.value, providers: [{ ...isportsTransport.health }] };
+  if (cache && Date.now() - cache.at < 60_000) return { ...cache.value, providers: [{ ...isportsTransport.health }, { ...sportmonksTransport.health }] };
   return liveWork.run("live", refresh);
 }

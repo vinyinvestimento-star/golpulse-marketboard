@@ -35,6 +35,6 @@ use the editor.
 - iSports /football/stats is fetched alongside livescores (same 60s cache) and attached as optional LiveMatch.stats; scoring adds "Domínio em campo" (weight 15, others rescaled) only when stats exist; why: one extra call per refresh keeps under rate limits and markets without stats keep the original score.
 - Radar loading returns a recoverable connection state and retains the last snapshot in the per-router QueryClient; why: a failed RPC refresh must not replace the entire screen with an error boundary, and retained data must be marked stale.
 
-- Football provider transports and the aggregate feed share short-lived cache/in-flight work and per-instance request budgets; why: contain polling and retries without pretending to enforce a global quota.
+- Live football uses only iSports (API-Football removed by user); provider transports and the aggregate feed share short-lived cache/in-flight work and per-instance request budgets; why: contain polling and retries without pretending to enforce a global quota.
 - All live signal consumers use analyzeLive, including the radar, diagnosis and Telegram; why: safety blocks must not be bypassed on a sibling path.
 - Reconcile conservative fixture identities before market association, retain IDs across outages, and prefer fresh alternative data over stale primary data; why: prevent duplicate games and unstable selection while preserving conflict detection.

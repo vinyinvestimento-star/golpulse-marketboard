@@ -219,7 +219,7 @@ function Index() {
 
       <main className="mx-auto max-w-6xl space-y-4 px-5 py-5">
         <section aria-label="Status das APIs" className="border-b border-border pb-3">
-          <div className="mb-2 flex flex-wrap justify-between gap-2 text-xs"><strong>Fontes de futebol</strong><span className="text-muted-foreground">{live.fallbackActive ? "Alternativa ativa · API-Football" : "Principal · iSports"} · Limites por instância</span></div>
+          <div className="mb-2 flex flex-wrap justify-between gap-2 text-xs"><strong>Fontes de futebol</strong><span className="text-muted-foreground">iSports · Limites por instância</span></div>
           <div className="grid gap-3 sm:grid-cols-2">{live.providers?.map((provider) => (
             <div key={provider.id} className="min-w-0 text-xs">
               <div className="flex flex-wrap items-center gap-2"><strong>{provider.name}</strong><span className={provider.state === "online" ? "text-good" : provider.state === "degraded" || provider.state === "limited" ? "text-warn" : "text-bad"}>{({ online: "Online", degraded: "Parcial", offline: "Indisponível", unconfigured: "Não configurada", limited: "Limitada" })[provider.state]}</span></div>
@@ -246,7 +246,7 @@ function Index() {
                   <div className="flex justify-between gap-2 text-[10px] text-muted-foreground"><span className="truncate">{m.league} {m.minute && `· ${m.minute}`}</span><span className={`shrink-0 font-mono ${n ? "text-primary" : ""}`}>{n} merc.</span></div>
                   <div className="flex justify-between font-medium"><span className="truncate">{m.home}</span><span className="font-mono">{m.homeScore}</span></div>
                   <div className="flex justify-between font-medium"><span className="truncate">{m.away}</span><span className="font-mono">{m.awayScore}</span></div>
-                  <div className="mt-1 text-[10px] text-muted-foreground">{m.source === "api-football" ? "API-Football" : "iSports"} · {m.integrity?.state === "verified" ? "Fontes conferidas" : m.integrity?.state === "conflict" ? "Divergência" : m.integrity?.state === "stale" ? "Dados atrasados" : "Fonte única"}</div>
+                  <div className="mt-1 text-[10px] text-muted-foreground">iSports · {m.integrity?.state === "verified" ? "Fontes conferidas" : m.integrity?.state === "conflict" ? "Divergência" : m.integrity?.state === "stale" ? "Dados atrasados" : "Fonte única"}</div>
                 </button>))}</div>}
         </section>
 
@@ -338,7 +338,7 @@ function Index() {
               <span className="truncate">{selectedMatch.home}</span><span className="font-mono">{selectedMatch.homeScore}</span>
               <span className="truncate">{selectedMatch.away}</span><span className="font-mono">{selectedMatch.awayScore}</span>
             </div>
-            <p className="mt-2 text-[11px] text-muted-foreground">{selectedMatch.source === "api-football" ? "API-Football" : "iSports"} · {selectedMatch.integrity?.state === "verified" ? "Placar, período e dados disponíveis conferidos" : "Conferência parcial entre fontes"}</p>
+            <p className="mt-2 text-[11px] text-muted-foreground">iSports · {selectedMatch.integrity?.state === "verified" ? "Placar, período e dados disponíveis conferidos" : "Conferência parcial entre fontes"}</p>
             {selectedMatch.integrity?.reasons.map((reason) => <p key={reason} className="mt-1 text-xs text-bad">{reason}</p>)}
             {selectedMatch.stats ? (
               <div aria-label="Estatísticas da partida" className="mt-3 space-y-1 rounded-md bg-muted/50 p-2 text-[11px]">

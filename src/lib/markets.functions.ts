@@ -48,7 +48,7 @@ export type MatchStats = {
 };
 
 export type ApiHealth = {
-  id: "isports" | "api-football";
+  id: "isports" | "sportmonks";
   name: string;
   state: "online" | "degraded" | "offline" | "unconfigured" | "limited";
   lastSuccess: number | null;

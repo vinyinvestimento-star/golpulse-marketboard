@@ -204,7 +204,7 @@ function Index() {
         <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4">
           <div>
             <div className="flex items-center gap-2"><span className="text-lg font-bold">GolBot</span><span className="rounded bg-primary/10 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-primary">SÓ AO VIVO</span></div>
-            <p className="text-xs text-muted-foreground">Mercados da Polymarket que estão em jogo agora, com placar da iSports</p>
+            <p className="text-xs text-muted-foreground">Mercados da Polymarket ao vivo · dados iSports + Sportmonks</p>
           </div>
           <div className="flex items-center gap-2">
           <button onClick={toggleBot} role="switch" aria-checked={botOn} aria-label="Ligar ou desligar o bot" className={`flex shrink-0 items-center gap-2 rounded-md border px-3 py-2 text-xs font-semibold shadow-sm ${botOn ? "border-good bg-good/15 text-good" : "border-border bg-card text-muted-foreground"}`}>
@@ -219,7 +219,7 @@ function Index() {
 
       <main className="mx-auto max-w-6xl space-y-4 px-5 py-5">
         <section aria-label="Status das APIs" className="border-b border-border pb-3">
-          <div className="mb-2 flex flex-wrap justify-between gap-2 text-xs"><strong>Fontes de futebol</strong><span className="text-muted-foreground">iSports · Limites por instância</span></div>
+          <div className="mb-2 flex flex-wrap justify-between gap-2 text-xs"><strong>Fontes de futebol</strong><span className="text-muted-foreground">iSports principal · Sportmonks reserva</span></div>
           <div className="grid gap-3 sm:grid-cols-2">{live.providers?.map((provider) => (
             <div key={provider.id} className="min-w-0 text-xs">
               <div className="flex flex-wrap items-center gap-2"><strong>{provider.name}</strong><span className={provider.state === "online" ? "text-good" : provider.state === "degraded" || provider.state === "limited" ? "text-warn" : "text-bad"}>{({ online: "Online", degraded: "Parcial", offline: "Indisponível", unconfigured: "Não configurada", limited: "Limitada" })[provider.state]}</span></div>
@@ -246,7 +246,7 @@ function Index() {
                   <div className="flex justify-between gap-2 text-[10px] text-muted-foreground"><span className="truncate">{m.league} {m.minute && `· ${m.minute}`}</span><span className={`shrink-0 font-mono ${n ? "text-primary" : ""}`}>{n} merc.</span></div>
                   <div className="flex justify-between font-medium"><span className="truncate">{m.home}</span><span className="font-mono">{m.homeScore}</span></div>
                   <div className="flex justify-between font-medium"><span className="truncate">{m.away}</span><span className="font-mono">{m.awayScore}</span></div>
-                  <div className="mt-1 text-[10px] text-muted-foreground">iSports · {m.integrity?.state === "verified" ? "Fontes conferidas" : m.integrity?.state === "conflict" ? "Divergência" : m.integrity?.state === "stale" ? "Dados atrasados" : "Fonte única"}</div>
+                  <div className="mt-1 text-[10px] text-muted-foreground">{m.source === "sportmonks" ? "Sportmonks" : "iSports"} · {m.integrity?.state === "verified" ? "Fontes conferidas" : m.integrity?.state === "conflict" ? "Divergência" : m.integrity?.state === "stale" ? "Dados atrasados" : "Fonte única"}</div>
                 </button>))}</div>}
         </section>
 

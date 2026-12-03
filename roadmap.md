@@ -1,25 +1,16 @@
 # GolPulse MarketBoard — roadmap
-
 ## Concluído
-- [x] iSports como fonte principal de futebol ao vivo.
-- [x] Sportmonks como segunda fonte automática, com normalização, comparação e bloqueio de divergências.
+- [x] iSports principal e Sportmonks secundária.
 - [x] Remoção da API-Football.
-- [x] Normalização de placar, período, minuto e estatísticas via iSports.
-- [x] Score mínimo de elegibilidade elevado para 75/100.
-- [x] Cache, limite por instância, retry e indicador de saúde do iSports.
-- [x] Exibição da fonte real e horário da última atualização no painel.
-- [x] Adaptador server-side Cloudbet Feed para eventos, odds decimais e seleções habilitadas.
-- [x] Integração de odds Cloudbet no contexto da IA por correspondência exata dos nomes dos times.
-- [x] Bloqueio de dicas acionáveis com confiança inferior a 75/100.
-
+- [x] Score mínimo de 75/100.
+- [x] Adaptador server-side The Odds API com odds decimais e casas por região.
+- [x] Integração das odds The Odds API no contexto da IA OpenAI.
+- [x] Painel Black com filtros pré-live/ao vivo.
 ## Em andamento
-- [x] Substituir a tela principal por radar Black com odds Cloudbet, filtros pré-live/ao vivo e placares esportivos.
-- [x] Exibir 1X2, totais e handicap usando odds decimais, sem inventar volume, liquidez ou spread.
-- [ ] Remover módulos legados de Polymarket que ficaram sem uso no painel principal.
-- [ ] Validar cobertura e disponibilidade de mercados com chave Cloudbet ativa.
-
+- [ ] Validar ligas, casas e mercados com chave The Odds API ativa.
+- [ ] Remover módulos legados de Polymarket ainda sem uso.
 ## Próximas etapas
-- [ ] Configurar `CLOUDBET_API_KEY` novo nos Secrets do servidor Lovable.
-- [ ] Executar testes, lint e build no ambiente do projeto.
-- [ ] Validar pré-live e ao vivo com odds reais.
-- [ ] Publicar a aplicação no Lovable após sincronização e validação.
+- [ ] Configurar `THE_ODDS_API_KEY` nos Secrets do Lovable.
+- [ ] Executar testes, lint e build.
+- [ ] Validar pré-live e ao vivo com odds reais e monitorar créditos.
+- [ ] Publicar no Lovable após validação.

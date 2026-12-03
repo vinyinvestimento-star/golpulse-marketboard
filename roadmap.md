@@ -13,8 +13,9 @@
 - [x] Bloqueio de dicas acionáveis com confiança inferior a 75/100.
 
 ## Em andamento
-- [ ] Substituir a tela e os componentes que ainda exibem mercados Polymarket pelo modelo de odds Cloudbet.
-- [ ] Adaptar 1X2, totais e handicap para odds decimais, sem inventar volume, liquidez ou spread.
+- [x] Substituir a tela principal por radar Black com odds Cloudbet, filtros pré-live/ao vivo e placares esportivos.
+- [x] Exibir 1X2, totais e handicap usando odds decimais, sem inventar volume, liquidez ou spread.
+- [ ] Remover módulos legados de Polymarket que ficaram sem uso no painel principal.
 - [ ] Validar cobertura e disponibilidade de mercados com chave Cloudbet ativa.
 
 ## Próximas etapas

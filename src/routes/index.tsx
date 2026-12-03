@@ -61,7 +61,7 @@ function Index() {
   const requestTips = useServerFn(getFootballTips);
   const [filter, setFilter] = useState<PhaseFilter>("TODOS");
   const [search, setSearch] = useState("");
-  const odds = useQuery({ queryKey: ["odds-api"], queryFn: () => requestOdds(), refetchInterval: 60000, retry: 1 });
+  const odds = useQuery({ queryKey: ["odds-api"], queryFn: () => requestOdds(), retry: 1 });
   const live = useQuery({ queryKey: ["football-live"], queryFn: () => requestLive(), refetchInterval: 60000, retry: 1 });
   const tips = useMutation({ mutationFn: () => requestTips() });
   const events = odds.data?.events ?? [];
@@ -138,7 +138,7 @@ function Index() {
           </div>
           <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 px-4 py-3 text-[11px] text-slate-500">
             <span>Fonte de odds: The Odds API Feed API · Dados esportivos: iSports / Sportmonks</span>
-            <span>{odds.data?.updatedAt ? `Atualizado ${new Date(odds.data.updatedAt).toLocaleTimeString("pt-BR")}` : "Aguardando atualização"}</span>
+            <span>{odds.data?.requestsRemaining !== null && odds.data?.requestsRemaining !== undefined ? `${odds.data.requestsRemaining} créditos restantes` : ""} {odds.data?.updatedAt ? `· Atualizado ${new Date(odds.data.updatedAt).toLocaleTimeString("pt-BR")}` : "Aguardando atualização"}</span>
           </footer>
         </section>
 

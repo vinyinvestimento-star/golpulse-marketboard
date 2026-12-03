@@ -32,7 +32,7 @@ describe("football safety rules", () => {
     expect(dataConflicts(match(), match({ elapsed: 34 }))).not.toHaveLength(0);
   });
   it("cross-checks available statistics", () => {
-    expect(dataConflicts(match({ stats }), match({ stats: { ...stats, shotsOnTarget: [7, 2] } })).not.toHaveLength(0);
+    expect(dataConflicts(match({ stats }), match({ stats: { ...stats, shotsOnTarget: [7, 2] } }))).not.toHaveLength(0);
   });
   it("deduplicates independent providers and keeps the primary source", () => {
     const matches = reconcileSources([match()], [match({ id: "sm:2", source: "sportmonks" })], now);

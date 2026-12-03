@@ -8,7 +8,7 @@ export type Market = {
 
 export type LiveMatch = {
   id: string; league: string; home: string; away: string; homeScore: number; awayScore: number;
-  status: number; minute: string; kickoff: number; stats?: MatchStats; elapsed?: number; source?: "isports";
+  status: number; minute: string; kickoff: number; stats?: MatchStats; elapsed?: number; source?: "isports" | "sportmonks";
   homeTeamId?: number; awayTeamId?: number; observedAt?: number; statsObservedAt?: number; statKeys?: (keyof MatchStats)[];
   integrity?: { state: "verified" | "single" | "conflict" | "stale"; reasons: string[]; sources: string[] };
 };
@@ -20,7 +20,7 @@ export type MatchStats = {
 };
 
 export type ApiHealth = {
-  id: "isports"; name: string; state: "online" | "degraded" | "offline" | "unconfigured" | "limited";
+  id: "isports" | "sportmonks"; name: string; state: "online" | "degraded" | "offline" | "unconfigured" | "limited";
   lastSuccess: number | null; latencyMs: number | null; requests: number; retries: number; failures: number;
   cacheHits: number; remaining: number | null; detail: string;
 };

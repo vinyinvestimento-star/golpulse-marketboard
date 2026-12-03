@@ -1,8 +1,9 @@
 # GolPulse MarketBoard — roadmap
 
 ## Concluído nesta etapa
-- [x] iSports como única fonte de futebol ao vivo.
-- [x] Remoção dos conectores e variáveis de Sportmonks e API-Football.
+- [x] Sportmonks como reserva automática da iSports, com normalização, comparação e bloqueio de divergências.
+- [x] iSports como fonte principal de futebol ao vivo.
+- [x] Remoção da API-Football; Sportmonks reativada a pedido do usuário.
 - [x] Normalização de placar, período, minuto e estatísticas via iSports.
 - [x] Bloqueio de sinais abaixo de 70/100 ou com dados desatualizados.
 - [x] Cache, limite por instância, retry e indicador de saúde do iSports.

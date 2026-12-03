@@ -2,7 +2,8 @@ import { z } from "zod";
 import type { LiveMatch, MatchStats } from "./markets.functions";
 import { FootballTransport, ProviderError } from "./football-transport.server";
 
-export const isportsTransport = new FootballTransport("isports", "iSports", 8);
+export const isportsTransport = new FootballTransport("isports", "iSports · principal", 8);
+export const sportmonksTransport = new FootballTransport("sportmonks", "Sportmonks · reserva", 4);
 const score = z.coerce.number().int().nonnegative();
 const iMatch = z.object({ matchId: z.union([z.string(), z.number()]), leagueName: z.string(), homeName: z.string().min(1), awayName: z.string().min(1), homeScore: score, awayScore: score, status: z.coerce.number().int(), matchTime: z.coerce.number().positive() }).passthrough();
 const statRow = z.object({ type: z.coerce.number(), home: z.union([z.string(), z.number()]), away: z.union([z.string(), z.number()]) });
@@ -64,4 +65,80 @@ export async function readISports(): Promise<LiveMatch[] | null> {
     const s = byId.get(match.id);
     return s && stats ? { ...match, stats: s.stats, statKeys: s.keys, statsObservedAt: stats.at } : match;
   });
+}
+
+const SM_PHASE: Record<string, number> = {
+  "1st half": 1, "first half": 1,
+  ht: 2, "half time": 2, halftime: 2, break: 2,
+  "2nd half": 3, "second half": 3,
+  "extra time": 4, penalties: 4, "penalty shootout": 4,
+};
+
+const smMatch = z.object({
+  id: z.union([z.number(), z.string()]),
+  starting_at_timestamp: z.number().nullable().optional(),
+  starting_at: z.string().nullable().optional(),
+  league: z.object({ name: z.string() }).optional(),
+  participants: z.array(z.object({ name: z.string(), meta: z.object({ location: z.string().optional() }).optional() })).optional(),
+  scores: z.array(z.object({ description: z.string().optional(), score: z.object({ goals: score, participant: z.string() }) })).optional(),
+  state: z.object({ name: z.string().optional(), developer_name: z.string().optional() }).optional(),
+  time: z.object({ minute: z.number().int().nonnegative().nullable().optional() }).optional(),
+}).passthrough();
+
+export function normalizeSportmonks(rows: unknown[], at: number): LiveMatch[] {
+  return rows.flatMap((raw): LiveMatch[] => {
+    const parsed = smMatch.safeParse(raw);
+    if (!parsed.success) return [];
+    const d = parsed.data;
+    const home = d.participants?.find((team) => team.meta?.location === "home") ?? d.participants?.[0];
+    const away = d.participants?.find((team) => team.meta?.location === "away") ?? d.participants?.[1];
+    if (!home?.name || !away?.name || home.name === away.name) return [];
+    const phase = (d.state?.developer_name ?? d.state?.name ?? "").toLowerCase().replace(/[_-]+/g, " ").trim();
+    const status = SM_PHASE[phase];
+    if (!status) return [];
+    const current = d.scores?.filter((row) => !row.description || row.description.toUpperCase() === "CURRENT") ?? [];
+    const homeScore = current.find((row) => row.score.participant.toLowerCase() === "home")?.score.goals;
+    const awayScore = current.find((row) => row.score.participant.toLowerCase() === "away")?.score.goals;
+    if (homeScore === undefined || awayScore === undefined) return [];
+    const timestamp = d.starting_at_timestamp;
+    const startingAt = d.starting_at;
+    const kickoff = timestamp ? timestamp * 1000 : startingAt
+      ? Date.parse(/(?:z|[+-]\d{2}:?\d{2})$/i.test(startingAt) ? startingAt : `${startingAt}Z`)
+      : NaN;
+    if (!Number.isFinite(kickoff)) return [];
+    const elapsed = d.time?.minute;
+    const hasMinute = elapsed !== null && elapsed !== undefined && elapsed <= 150;
+    return [{
+      id: `sm:${d.id}`, league: d.league?.name ?? "Competição não informada", home: home.name, away: away.name,
+      homeScore, awayScore, status, kickoff,
+      minute: hasMinute ? `${elapsed}′ · ${PHASE[status] ?? ""}` : PHASE[status] ?? d.state?.name ?? "",
+      ...(hasMinute ? { elapsed } : {}), source: "sportmonks", observedAt: at,
+    }];
+  });
+}
+
+const SPORTMONKS_GATEWAY = "https://connector-gateway.lovable.dev/udc_sportmonks/football/livescores/inplay?include=participants%3Bscores%3Bstate";
+
+export async function readSportmonks(): Promise<LiveMatch[] | null> {
+  const gatewayKey = process.env["LOVABLE_API_KEY"];
+  const connectionKey = process.env["UDC_SPORTMONKS_API_KEY"];
+  if (!gatewayKey || !connectionKey) {
+    sportmonksTransport.health.state = "unconfigured";
+    sportmonksTransport.health.detail = "Conexão Sportmonks não configurada";
+    return null;
+  }
+  const result = await sportmonksTransport.read("livescores/inplay", async () => {
+    const json = await sportmonksTransport.json(SPORTMONKS_GATEWAY, {
+      Authorization: `Bearer ${gatewayKey}`,
+      "X-Connection-Api-Key": connectionKey,
+      Accept: "application/json",
+    });
+    const envelope = z.object({
+      data: z.array(z.unknown()).optional(),
+      rate_limit: z.object({ remaining: z.number().optional() }).optional(),
+    }).parse(json);
+    if (envelope.rate_limit?.remaining !== undefined) sportmonksTransport.health.remaining = envelope.rate_limit.remaining;
+    return envelope.data ?? [];
+  });
+  return normalizeSportmonks(result.value as unknown[], result.at);
 }

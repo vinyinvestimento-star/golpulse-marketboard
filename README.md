@@ -4,11 +4,11 @@ Painel de análise de futebol ao vivo e pré-live. **iSports** é a fonte esport
 
 O painel valida a atualidade dos dados, cruza as fontes esportivas quando ambas cobrem a partida e bloqueia sinais quando as informações estão atrasadas ou conflitantes. O score mínimo de elegibilidade é **75/100**; ele mede a qualidade dos critérios configurados e não representa probabilidade garantida de acerto. Dicas da IA abaixo de 75 ficam como observação, sem sinal acionável.
 
-## Cloudbet Feed API — integração em andamento
+## Cloudbet Feed API
 
 Foi criado um adaptador de servidor para consultar eventos de futebol e os mercados disponíveis de Match Odds, Asian Handicap e Total Goals. O adaptador normaliza seleções habilitadas, odds decimais, parâmetros de linha e estado do evento. Não cria volume, liquidez ou spread quando o provedor não os fornece.
 
-A troca completa da tela ainda exige substituir os componentes antigos que exibem mercados Polymarket pelo novo modelo de odds. Até essa etapa e a validação com uma chave ativa, a migração não deve ser considerada concluída.
+A tela principal já foi substituída por um radar Black de odds Cloudbet, com filtros pré-live/ao vivo, mercados 1X2/handicap/totais, placares das fontes esportivas e painel de dicas OpenAI. As rotinas legadas de Polymarket ainda existem no código e serão removidas na limpeza final; não são usadas pelo novo painel principal. A validação de ponta a ponta ainda depende de uma chave ativa e de testes no ambiente Lovable.
 
 A Feed API oficial usa `https://sports-api.cloudbet.com/pub/v2/odds` e autenticação no cabeçalho `X-API-Key`. Consulte https://www.cloudbet.com/api/ para detalhes e cobertura da conta.
 

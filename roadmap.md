@@ -1,18 +1,22 @@
 # GolPulse MarketBoard — roadmap
 
-## Concluído nesta etapa
-- [x] Sportmonks como reserva automática da iSports, com normalização, comparação e bloqueio de divergências.
+## Concluído
 - [x] iSports como fonte principal de futebol ao vivo.
-- [x] Remoção da API-Football; Sportmonks reativada a pedido do usuário.
+- [x] Sportmonks como segunda fonte automática, com normalização, comparação e bloqueio de divergências.
+- [x] Remoção da API-Football.
 - [x] Normalização de placar, período, minuto e estatísticas via iSports.
-- [x] Bloqueio de sinais abaixo de 70/100 ou com dados desatualizados.
+- [x] Score mínimo de elegibilidade elevado para 75/100.
 - [x] Cache, limite por instância, retry e indicador de saúde do iSports.
 - [x] Exibição da fonte real e horário da última atualização no painel.
 - [x] Requisições iSports por HTTPS.
 
+## Em andamento
+- [ ] Substituir a integração de mercados Polymarket pela Cloudbet Feed API.
+- [ ] Adaptar odds 1X2, totais e handicap ao modelo de mercados atual sem inventar liquidez ou volume.
+- [ ] Validar cobertura de mercados e eventos disponíveis na conta Cloudbet.
+
 ## Próximas etapas
+- [ ] Configurar `CLOUDBET_API_KEY` novo nos Secrets do servidor Lovable.
 - [ ] Executar testes, lint e build no ambiente do projeto.
-- [ ] Configurar ISPORTS_API_KEY nos Secrets do servidor.
-- [ ] Concluir histórico de resultados e métricas de desempenho.
-- [ ] Melhorar filtros por campeonato, país e status.
-- [ ] Publicar no Lovable após sincronização e validação.
+- [ ] Validar pré-live e ao vivo com odds reais.
+- [ ] Publicar a aplicação no Lovable após sincronização e validação.

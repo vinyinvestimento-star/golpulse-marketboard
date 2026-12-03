@@ -1,31 +1,21 @@
 # GolPulse MarketBoard
 
-Painel de análise de futebol ao vivo e pré-live. **iSports** é a fonte esportiva principal e **Sportmonks** é a fonte secundária automática para conferência e contingência. **Cloudbet Feed** fornece odds decimais; **OpenAI** interpreta somente os dados recebidos e não inventa informações ausentes.
+Painel de análise de futebol ao vivo e pré-live. **iSports** é a fonte esportiva principal e **Sportmonks** a secundária para conferência e contingência. **The Odds API** fornece odds decimais de diferentes casas; **OpenAI** interpreta somente os dados recebidos.
 
-O painel valida a atualidade dos dados, cruza as fontes esportivas quando ambas cobrem a partida e bloqueia sinais quando as informações estão atrasadas ou conflitantes. O score mínimo de elegibilidade é **75/100**; ele mede a qualidade dos critérios configurados e não representa probabilidade garantida de acerto. Dicas da IA abaixo de 75 ficam como observação, sem sinal acionável.
+O painel bloqueia sinais quando dados estão atrasados ou conflitantes. O score mínimo é **75/100** e mede a qualidade da evidência, não a probabilidade garantida de acerto.
 
-## Cloudbet Feed API
+## The Odds API
+Integração server-side com API v4, mercados `h2h` (1X2), `spreads` (handicap) e `totals` (mais/menos gols). Agrega casas retornadas nas regiões configuradas, com odds decimais. Eventos com início passado são classificados como ao vivo. Odds com atualização superior a 10 minutos não são exibidas.
 
-Foi criado um adaptador de servidor para consultar eventos de futebol e os mercados disponíveis de Match Odds, Asian Handicap e Total Goals. O adaptador normaliza seleções habilitadas, odds decimais, parâmetros de linha e estado do evento. Não cria volume, liquidez ou spread quando o provedor não os fornece.
+A lista padrão consulta Brasil, Premier League, La Liga, Serie A, Bundesliga, Ligue 1 e Champions League. A cobertura depende do plano e das casas disponíveis. Regiões padrão: `eu,uk,au,us`; várias regiões e ligas aumentam o consumo de créditos. Cache de 60 segundos.
 
-A tela principal já foi substituída por um radar Black de odds Cloudbet, com filtros pré-live/ao vivo, mercados 1X2/handicap/totais, placares das fontes esportivas e painel de dicas OpenAI. As rotinas legadas de Polymarket ainda existem no código e serão removidas na limpeza final; não são usadas pelo novo painel principal. A validação de ponta a ponta ainda depende de uma chave ativa e de testes no ambiente Lovable.
-
-A Feed API oficial usa `https://sports-api.cloudbet.com/pub/v2/odds` e autenticação no cabeçalho `X-API-Key`. Consulte https://www.cloudbet.com/api/ para detalhes e cobertura da conta.
-
-**Live app**: https://golpulse-marketboard.lovable.app
+Documentação: https://the-odds-api.com/liveapi/guides/v4/
+App: https://golpulse-marketboard.lovable.app
 
 ## Secrets do servidor
-
-Configure somente no ambiente/Secrets do servidor Lovable:
-
-- `ISPORTS_API_KEY`
-- `LOVABLE_API_KEY` e `UDC_SPORTMONKS_API_KEY`, gerenciados pela conexão Sportmonks
-- `CLOUDBET_API_KEY`, chave nova da Feed API Cloudbet
-
-Nunca coloque credenciais no frontend, em arquivos versionados ou em mensagens públicas. Se uma chave Cloudbet já foi compartilhada em conversa ou outro local público, revogue-a e gere outra antes de configurar o Secret.
+Configure no Lovable Secrets: `ISPORTS_API_KEY`, `THE_ODDS_API_KEY` e as credenciais Sportmonks gerenciadas pela conexão. Opcional: `THE_ODDS_API_SPORT_KEYS` e `THE_ODDS_API_REGIONS`. Nunca exponha chaves no frontend ou em arquivos versionados.
 
 ## Desenvolvimento
-
 ```sh
 npm install
 npm run dev
@@ -33,5 +23,4 @@ npm test
 npm run lint
 npm run build
 ```
-
-As alterações feitas no branch conectado do GitHub sincronizam com o editor Lovable; publicar a aplicação no Lovable é uma etapa separada.
+A sincronização do GitHub com Lovable e a publicação são etapas separadas.

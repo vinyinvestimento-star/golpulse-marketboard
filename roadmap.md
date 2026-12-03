@@ -8,12 +8,14 @@
 - [x] Score mínimo de elegibilidade elevado para 75/100.
 - [x] Cache, limite por instância, retry e indicador de saúde do iSports.
 - [x] Exibição da fonte real e horário da última atualização no painel.
-- [x] Requisições iSports por HTTPS.
+- [x] Adaptador server-side Cloudbet Feed para eventos, odds decimais e seleções habilitadas.
+- [x] Integração de odds Cloudbet no contexto da IA por correspondência exata dos nomes dos times.
+- [x] Bloqueio de dicas acionáveis com confiança inferior a 75/100.
 
 ## Em andamento
-- [ ] Substituir a integração de mercados Polymarket pela Cloudbet Feed API.
-- [ ] Adaptar odds 1X2, totais e handicap ao modelo de mercados atual sem inventar liquidez ou volume.
-- [ ] Validar cobertura de mercados e eventos disponíveis na conta Cloudbet.
+- [ ] Substituir a tela e os componentes que ainda exibem mercados Polymarket pelo modelo de odds Cloudbet.
+- [ ] Adaptar 1X2, totais e handicap para odds decimais, sem inventar volume, liquidez ou spread.
+- [ ] Validar cobertura e disponibilidade de mercados com chave Cloudbet ativa.
 
 ## Próximas etapas
 - [ ] Configurar `CLOUDBET_API_KEY` novo nos Secrets do servidor Lovable.

@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { Activity, AlertTriangle, BrainCircuit, Clock3, RefreshCw, ShieldCheck, TrendingUp } from "lucide-react";
 import { getCloudbetOdds } from "@/lib/cloudbet.functions";
 import type { CloudbetEvent, CloudbetSelection } from "@/lib/cloudbet.server";
@@ -148,7 +148,7 @@ function Index() {
   );
 }
 
-function Metric({ label, value, hint, icon }: { label: string; value: string; hint: string; icon: React.ReactNode }) {
+function Metric({ label, value, hint, icon }: { label: string; value: string; hint: string; icon: ReactNode }) {
   return <div className="rounded-xl border border-white/10 bg-[#0a0f18] p-4"><div className="flex items-center justify-between text-xs text-slate-500"><span>{label}</span><span className="text-cyan-300">{icon}</span></div><div className="mt-2 text-2xl font-bold tabular-nums">{value}</div><p className="mt-1 text-[11px] text-slate-500">{hint}</p></div>;
 }
 function Notice({ text }: { text: string }) {

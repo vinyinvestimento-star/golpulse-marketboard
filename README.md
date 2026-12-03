@@ -7,7 +7,7 @@ O painel bloqueia sinais quando dados estão atrasados ou conflitantes. O score 
 ## The Odds API
 Integração server-side com API v4, mercados `h2h` (1X2), `spreads` (handicap) e `totals` (mais/menos gols). Agrega casas retornadas nas regiões configuradas, com odds decimais. Eventos com início passado são classificados como ao vivo. Odds com atualização superior a 10 minutos não são exibidas.
 
-A lista padrão consulta Brasil, Premier League, La Liga, Serie A, Bundesliga, Ligue 1 e Champions League. A cobertura depende do plano e das casas disponíveis. Regiões padrão: `eu,uk,au,us`; várias regiões e ligas aumentam o consumo de créditos. Cache de 60 segundos.
+A lista padrão consulta Brasil, Premier League, La Liga, Serie A, Bundesliga, Ligue 1 e Champions League. A cobertura depende do plano e das casas disponíveis. Região padrão: `eu`, para controlar o consumo do plano gratuito. A consulta de odds é manual (botão Atualizar); isso evita gastar créditos em polling automático. A resposta mostra o saldo de créditos quando o provedor o informa. Para adicionar regiões, altere `THE_ODDS_API_REGIONS`, lembrando que cada região/mercado aumenta o consumo.
 
 Documentação: https://the-odds-api.com/liveapi/guides/v4/
 App: https://golpulse-marketboard.lovable.app

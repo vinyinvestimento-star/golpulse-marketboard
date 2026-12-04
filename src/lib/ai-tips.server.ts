@@ -1,6 +1,6 @@
 import { generateResponse, GatewayError, PaymentRequiredError, RateLimitError } from "@lovable.dev/ai-gateway";
 import { fetchLiveScores } from "./markets.server";
-import { fetchOddsApiFeed } from "./odds-api.server";
+import { fetchCloudbetOdds } from "./cloudbet.server";
 
 type Fixture = { matchId: string; league: string; home: string; away: string; kickoff: number; status: number; homeScore: number; awayScore: number; minute?: number };
 type Tip = { matchId: string; phase: "PRE-LIVE" | "AO VIVO"; fixture: string; market: string; direction: string; confidence: number; verdict: "Analisar" | "Observar" | "Sem entrada"; reasoning: string; risks: string[]; missingData: string[] };
@@ -24,20 +24,7 @@ const schema = {
 function normalizeTeam(value: string): string {
   return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
 }
-function oddsForFixture(home: string, away: string, events: Awaited<ReturnType<typeof fetchOddsApiFeed>>["events"]) {
-  const h = normalizeTeam(home), a = normalizeTeam(away);
-  const event = events.find((candidate) =>
-    normalizeTeam(candidate.home) === h && normalizeTeam(candidate.away) === a
-  );
-  return event ? {
-    provider: "The Odds API",
-    phase: event.phase,
-    eventStatus: event.status,
-    startTime: event.startTime,
-    selections: event.selections.map(({ bookmaker, marketKey, outcome, point, price, updatedAt }) =>
-      ({ bookmaker, marketKey, outcome, point, decimalOdds: price, updatedAt })),
-  } : null;
-}
+
 
 export async function generateFootballTips(): Promise<{ ok: true; tips: Tip[]; updatedAt: number } | { ok: false; error: string }> {
   const key = process.env["ISPORTS_API_KEY"];
@@ -46,10 +33,9 @@ export async function generateFootballTips(): Promise<{ ok: true; tips: Tip[]; u
     const now = new Date();
     const date = now.toISOString().slice(0,10);
     const url = `https://api.isportsapi.com/sport/football/schedule/basic?date=${date}&api_key=${encodeURIComponent(key)}`;
-    const [scheduleResponse, live, odds] = await Promise.all([
+    const [scheduleResponse, live] = await Promise.all([
       fetch(url, { signal: AbortSignal.timeout(8000), redirect: "manual" }),
       fetchLiveScores(),
-      fetchOddsApiFeed(),
     ]);
     if (!scheduleResponse.ok) return { ok: false, error: `iSports Schedule respondeu HTTP ${scheduleResponse.status}. Verifique se seu plano permite Schedule & Results Basic.` };
     const envelope = await scheduleResponse.json() as { code?: number; data?: unknown[] };
@@ -65,18 +51,19 @@ export async function generateFootballTips(): Promise<{ ok: true; tips: Tip[]; u
         homeScore: Number(x["homeScore"] ?? 0), awayScore: Number(x["awayScore"] ?? 0),
         ...(Number.isFinite(Number(x["minute"])) ? { minute: Number(x["minute"]) } : {}) }];
     }).filter((f) => f.status >= 0 && f.status <= 4 && f.kickoff >= now.getTime() - 2 * 60 * 60_000 && f.kickoff <= now.getTime() + 24 * 60 * 60_000);
+    const cloudbet = await fetchCloudbetOdds(fixtures.map((f) => ({ id: f.matchId, home: f.home, away: f.away, kickoff: f.kickoff })));
     const liveById = new Map(live.matches.map((m) => [m.id, m]));
     const context = fixtures.map((f) => {
       const m = liveById.get(f.matchId);
       return { ...f, phase: f.status === 0 ? "PRE-LIVE" : "AO VIVO",
         liveStats: m?.stats ?? null, observedAt: m?.observedAt ?? null, statsObservedAt: m?.statsObservedAt ?? null,
-        odds: oddsForFixture(f.home, f.away, odds.events) };
+        cloudbetOdds: cloudbet.odds[f.matchId] ?? null };
     });
     if (!context.length) return { ok: true, tips: [], updatedAt: Date.now() };
     const response = await generateResponse({
       model: "openai/gpt-6-astra",
-      instructions: `Você é a IA analista do GolPulse. Use iSports para partidas e estatísticas e The Odds API somente para odds reais recebidas no campo odds. Nunca invente forma recente, escalações, lesões, odds, estatísticas ou probabilidades. Para pré-live, se faltarem dados de desempenho/escalações, não trate odds isoladas como evidência suficiente: retorne "Observar" e confidence no máximo 45. Para ao vivo, se estatísticas estiverem ausentes ou atrasadas, retorne "Sem entrada" e confidence no máximo 40. Só indique mercado concreto quando os dados fornecidos sustentarem a análise. Odds decimais são preços do provedor, não probabilidades garantidas. Score/confidence mede qualidade da evidência, não chance de ganhar. Nunca recomende apostar nem prometa acerto. Português do Brasil. Retorne uma dica por partida, com riscos e dados ausentes. O sistema bloqueia qualquer dica acionável abaixo de ${MIN_TIP_CONFIDENCE}/100.`,
-      input: [{ role: "user", content: `Data UTC: ${date}. Partidas iSports e odds The Odds API (quando disponíveis): ${JSON.stringify(context)}` }],
+      instructions: `Você é a IA analista do GolPulse. Use iSports para partidas e estatísticas e Cloudbet somente para odds reais recebidas no campo cloudbetOdds. Nunca invente forma recente, escalações, lesões, odds, estatísticas ou probabilidades. Para pré-live, se faltarem dados de desempenho/escalações, não trate odds isoladas como evidência suficiente: retorne "Observar" e confidence no máximo 45. Para ao vivo, se estatísticas estiverem ausentes ou atrasadas, retorne "Sem entrada" e confidence no máximo 40. Só indique mercado concreto quando os dados fornecidos sustentarem a análise. Odds decimais são preços do provedor, não probabilidades garantidas. Score/confidence mede qualidade da evidência, não chance de ganhar. Nunca recomende apostar nem prometa acerto. Português do Brasil. Retorne uma dica por partida, com riscos e dados ausentes. O sistema bloqueia qualquer dica acionável abaixo de ${MIN_TIP_CONFIDENCE}/100.`,
+      input: [{ role: "user", content: `Data UTC: ${date}. Partidas iSports e odds Cloudbet (quando disponíveis): ${JSON.stringify(context)}` }],
       text: { format: { type: "json_schema", name: "golpulse_tips", schema, strict: true } },
       reasoning: { effort: "medium" }
     });

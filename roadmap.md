@@ -1,16 +1,14 @@
 # GolPulse MarketBoard — roadmap
-## Concluído
-- [x] iSports principal e Sportmonks secundária.
-- [x] Remoção da API-Football.
+## Implementado nesta etapa
+- [x] Cloudbet como único provedor de odds; The Odds API removida.
+- [x] iSports como fonte esportiva principal.
+- [x] Sportmonks como fonte secundária.
+- [x] OpenAI para dicas pré-live e ao vivo.
 - [x] Score mínimo de 75/100.
-- [x] Adaptador server-side The Odds API com odds decimais e casas por região.
-- [x] Integração das odds The Odds API no contexto da IA OpenAI.
-- [x] Painel Black com filtros pré-live/ao vivo.
-## Em andamento
-- [ ] Validar ligas, casas e mercados com chave The Odds API ativa.
-- [ ] Remover módulos legados de Polymarket ainda sem uso.
-## Próximas etapas
-- [ ] Configurar `THE_ODDS_API_KEY` nos Secrets do Lovable.
+- [x] Tema Black e painel com filtros pré-live/ao vivo.
+## Pendente
+- [ ] Configurar `CLOUDBET_API_KEY` nos Secrets do Lovable.
+- [ ] Validar eventos e mercados com chave ativa.
 - [ ] Executar testes, lint e build.
-- [ ] Validar pré-live e ao vivo com odds reais e monitorar créditos.
-- [ ] Publicar no Lovable após validação.
+- [ ] Remover módulos legados de Polymarket que ainda estejam fora do escopo desta alteração.
+- [ ] Validar sincronização e publicar no Lovable após os testes.

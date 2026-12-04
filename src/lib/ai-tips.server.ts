@@ -21,11 +21,6 @@ const schema = {
   } } }
 };
 
-function normalizeTeam(value: string): string {
-  return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
-}
-
-
 export async function generateFootballTips(): Promise<{ ok: true; tips: Tip[]; updatedAt: number } | { ok: false; error: string }> {
   const key = process.env["ISPORTS_API_KEY"];
   if (!key) return { ok: false, error: "Configure ISPORTS_API_KEY nos Secrets do servidor." };

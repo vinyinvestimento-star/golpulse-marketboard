@@ -1,4 +1,6 @@
 import { fetchCloudbetOdds } from "./cloudbet.server";
+export type CloudbetDashboardSelection={bookmaker:string;outcome:string;price:number;point:number|null;marketKey:string;updatedAt:string|null};
+export type CloudbetDashboardEvent={id:string;name:string;competition:string;home:string;away:string;status:string;phase:"PRE-LIVE"|"AO VIVO";startTime:string|null;selections:CloudbetDashboardSelection[];source:"cloudbet"};
 const day=(ms:number)=>new Date(ms).toISOString().slice(0,10);
 type Fixture={matchId:string;league:string;home:string;away:string;kickoff:number};
 export async function fetchCloudbetDashboardFeed(){

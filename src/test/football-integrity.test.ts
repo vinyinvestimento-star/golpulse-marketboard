@@ -9,9 +9,9 @@ const stats: MatchStats = { possession: [60, 40], shots: [8, 4], shotsOnTarget: 
 const market: Market = { id: "m", question: "Alpha FC vs Beta FC", slug: "m", outcomes: ["Yes", "No"], prices: [0.6, 0.4], liquidity: 200_000, volume24h: 100_000, volume: 100_000, spread: 0, date: null, gameStart: null, tokenIds: [] };
 
 describe("football safety rules", () => {
-  it("requires score 75: blocks 74 and allows 75 with fresh data", () => {
-    expect(signalBlockReasons(74, match(), now)).not.toHaveLength(0);
-    expect(signalBlockReasons(75, match(), now)).toEqual([]);
+  it("requires score 70: blocks 69 and allows 70 with fresh data", () => {
+    expect(signalBlockReasons(69, match(), now)).not.toHaveLength(0);
+    expect(signalBlockReasons(70, match(), now)).toEqual([]);
   });
   it("blocks data older than 120 seconds", () => {
     expect(isFresh(match({ observedAt: now - 120_000 }), now)).toBe(true);

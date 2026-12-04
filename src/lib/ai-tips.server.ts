@@ -1,11 +1,9 @@
 import { generateResponse, GatewayError, PaymentRequiredError, RateLimitError } from "@lovable.dev/ai-gateway";
 import { fetchLiveScores } from "./markets.server";
-import { fetchCloudbetOdds } from "./cloudbet.server";
 
 type Fixture = { matchId: string; league: string; home: string; away: string; kickoff: number; status: number; homeScore: number; awayScore: number; minute?: number };
 type Tip = { matchId: string; phase: "PRE-LIVE" | "AO VIVO"; fixture: string; market: string; direction: string; confidence: number; verdict: "Analisar" | "Observar" | "Sem entrada"; reasoning: string; risks: string[]; missingData: string[] };
 
-const MIN_TIP_CONFIDENCE = 75;
 const schema = {
   type: "object", additionalProperties: false, required: ["tips"],
   properties: { tips: { type: "array", items: {
@@ -16,7 +14,8 @@ const schema = {
       fixture: { type: "string" }, market: { type: "string" }, direction: { type: "string" },
       confidence: { type: "integer", minimum: 0, maximum: 100 },
       verdict: { type: "string", enum: ["Analisar","Observar","Sem entrada"] },
-      reasoning: { type: "string" }, risks: { type: "array", items: { type: "string" } }, missingData: { type: "array", items: { type: "string" } }
+      reasoning: { type: "string" }, risks: { type: "array", items: { type: "string" } },
+      missingData: { type: "array", items: { type: "string" } }
     }
   } } }
 };
@@ -30,7 +29,7 @@ export async function generateFootballTips(): Promise<{ ok: true; tips: Tip[]; u
     const url = `https://api.isportsapi.com/sport/football/schedule/basic?date=${date}&api_key=${encodeURIComponent(key)}`;
     const [scheduleResponse, live] = await Promise.all([
       fetch(url, { signal: AbortSignal.timeout(8000), redirect: "manual" }),
-      fetchLiveScores(),
+      fetchLiveScores()
     ]);
     if (!scheduleResponse.ok) return { ok: false, error: `iSports Schedule respondeu HTTP ${scheduleResponse.status}. Verifique se seu plano permite Schedule & Results Basic.` };
     const envelope = await scheduleResponse.json() as { code?: number; data?: unknown[] };
@@ -46,19 +45,17 @@ export async function generateFootballTips(): Promise<{ ok: true; tips: Tip[]; u
         homeScore: Number(x["homeScore"] ?? 0), awayScore: Number(x["awayScore"] ?? 0),
         ...(Number.isFinite(Number(x["minute"])) ? { minute: Number(x["minute"]) } : {}) }];
     }).filter((f) => f.status >= 0 && f.status <= 4 && f.kickoff >= now.getTime() - 2 * 60 * 60_000 && f.kickoff <= now.getTime() + 24 * 60 * 60_000);
-    const cloudbet = await fetchCloudbetOdds(fixtures.map((f) => ({ id: f.matchId, home: f.home, away: f.away, kickoff: f.kickoff })));
     const liveById = new Map(live.matches.map((m) => [m.id, m]));
     const context = fixtures.map((f) => {
       const m = liveById.get(f.matchId);
       return { ...f, phase: f.status === 0 ? "PRE-LIVE" : "AO VIVO",
-        liveStats: m?.stats ?? null, observedAt: m?.observedAt ?? null, statsObservedAt: m?.statsObservedAt ?? null,
-        cloudbetOdds: cloudbet.odds[f.matchId] ?? null };
+        liveStats: m?.stats ?? null, observedAt: m?.observedAt ?? null, statsObservedAt: m?.statsObservedAt ?? null };
     });
     if (!context.length) return { ok: true, tips: [], updatedAt: Date.now() };
     const response = await generateResponse({
       model: "openai/gpt-6-astra",
-      instructions: `Você é a IA analista do GolPulse. Use iSports para partidas e estatísticas e Cloudbet somente para odds reais recebidas no campo cloudbetOdds. Nunca invente forma recente, escalações, lesões, odds, estatísticas ou probabilidades. Para pré-live, se faltarem dados de desempenho/escalações, não trate odds isoladas como evidência suficiente: retorne "Observar" e confidence no máximo 45. Para ao vivo, se estatísticas estiverem ausentes ou atrasadas, retorne "Sem entrada" e confidence no máximo 40. Só indique mercado concreto quando os dados fornecidos sustentarem a análise. Odds decimais são preços do provedor, não probabilidades garantidas. Score/confidence mede qualidade da evidência, não chance de ganhar. Nunca recomende apostar nem prometa acerto. Português do Brasil. Retorne uma dica por partida, com riscos e dados ausentes. O sistema bloqueia qualquer dica acionável abaixo de ${MIN_TIP_CONFIDENCE}/100.`,
-      input: [{ role: "user", content: `Data UTC: ${date}. Partidas iSports e odds Cloudbet (quando disponíveis): ${JSON.stringify(context)}` }],
+      instructions: `Você é a IA analista do GolPulse. Analise exclusivamente as partidas e dados recebidos da iSports. Não invente forma recente, escalações, lesões, odds, estatísticas ou probabilidades. Para pré-live, se só houver calendário sem forma/escalações/odds/estatísticas, retorne verdict "Observar", confidence no máximo 45, market "Dados insuficientes" e liste o que falta. Para ao vivo, use somente estatísticas explicitamente fornecidas e atuais; se faltarem ou estiverem atrasadas, verdict "Sem entrada", confidence no máximo 40. Só indique um mercado concreto quando houver dados suficientes para sustentá-lo; nunca prometa acerto. Score é qualidade dos dados e da análise, não probabilidade de ganhar. Português do Brasil. Retorne uma dica por partida, com riscos e dados ausentes.`,
+      input: [{ role: "user", content: `Data UTC: ${date}. Partidas verificadas: ${JSON.stringify(context)}` }],
       text: { format: { type: "json_schema", name: "golpulse_tips", schema, strict: true } },
       reasoning: { effort: "medium" }
     });
@@ -67,12 +64,7 @@ export async function generateFootballTips(): Promise<{ ok: true; tips: Tip[]; u
     if (!output) return { ok: false, error: "A OpenAI não retornou dicas nesta tentativa." };
     const parsed = JSON.parse(output) as { tips: Tip[] };
     const allowed = new Set(fixtures.map((f) => f.matchId));
-    const tips = parsed.tips.filter((t) => allowed.has(t.matchId)).slice(0,60).map((tip) =>
-      tip.confidence < MIN_TIP_CONFIDENCE
-        ? { ...tip, verdict: "Observar" as const, direction: "Sem sinal acionável" }
-        : tip
-    );
-    return { ok: true, tips, updatedAt: Date.now() };
+    return { ok: true, tips: parsed.tips.filter((t) => allowed.has(t.matchId)).slice(0,60), updatedAt: Date.now() };
   } catch (error) {
     if (error instanceof PaymentRequiredError) return { ok: false, error: "Créditos do serviço de IA esgotados." };
     if (error instanceof RateLimitError) return { ok: false, error: "Limite de solicitações da IA atingido. Tente novamente mais tarde." };

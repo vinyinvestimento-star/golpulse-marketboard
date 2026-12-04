@@ -3,7 +3,7 @@ import type { LiveMatch, MatchStats } from "./markets.functions";
 // Preserve youth, women and reserve suffixes; market-search normalization is too permissive for identity.
 const identity = (name: string) => name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
 
-export const MIN_SIGNAL_SCORE = 75;
+export const MIN_SIGNAL_SCORE = 70;
 export const MAX_DATA_AGE_MS = 120_000;
 export const MINUTE_TOLERANCE = 3;
 const STAT_TOLERANCE: Record<keyof MatchStats, number> = {
@@ -41,7 +41,7 @@ export function isFresh(match: LiveMatch, now = Date.now()): boolean {
 
 export function signalBlockReasons(score: number, match?: LiveMatch, now = Date.now()): string[] {
   const reasons: string[] = [];
-  if (!Number.isFinite(score) || score < MIN_SIGNAL_SCORE) reasons.push("Score abaixo do mínimo 75");
+  if (!Number.isFinite(score) || score < MIN_SIGNAL_SCORE) reasons.push("Score abaixo do mínimo 70");
   if (!match || !isFresh(match, now)) reasons.push("Dados atrasados ou sem atualização confirmada");
   if (match?.integrity?.state === "conflict" || match?.integrity?.state === "stale") reasons.push(...match.integrity.reasons);
   return [...new Set(reasons)];

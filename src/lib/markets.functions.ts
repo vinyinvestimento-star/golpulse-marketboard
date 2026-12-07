@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { fetchLiveScores, fetchPolymarketMarkets } from "./markets.server";
+import { fetchLiveScores } from "./markets.server";
 
 export type Market = {
   id: string; question: string; slug: string; outcomes: string[]; prices: number[]; spread: number;
@@ -26,5 +26,5 @@ export type ApiHealth = {
 };
 export type LiveScores = { configured: boolean; error?: string; matches: LiveMatch[]; providers?: ApiHealth[]; fetchedAt?: number; fallbackActive?: boolean };
 
-export const getMarkets = createServerFn({ method: "GET" }).handler(async (): Promise<Market[]> => fetchPolymarketMarkets());
+export const getMarkets = createServerFn({ method: "GET" }).handler(async (): Promise<Market[]> => []);
 export const getLiveScores = createServerFn({ method: "GET" }).handler(async (): Promise<LiveScores> => fetchLiveScores());

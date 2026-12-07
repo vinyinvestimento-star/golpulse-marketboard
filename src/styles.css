@@ -221,7 +221,7 @@ main section[aria-label="Radar de jogos"] {
 main section[aria-label="Dicas pré-live e ao vivo com IA"] {
   border-radius: 1.1rem;
   border-color: oklch(0.78 0.19 255 / 35%);
-  background: linear-gradient(135deg, oklch(0.17 0.035 150 / 92%), oklch(0.115 0.012 255 / 98%) 58%);
+  background: linear-gradient(135deg, oklch(0.17 0.035 255 / 92%), oklch(0.115 0.012 255 / 98%) 58%);
   box-shadow: 0 0 34px oklch(0.72 0.18 255 / 7%);
 }
 main aside { border-radius: 1.1rem; }

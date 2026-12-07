@@ -13,6 +13,7 @@
 - [x] Requisições iSports por HTTPS.
 
 ## Próximas etapas
+- [ ] Conectar radar pré-live à The Odds API, com odds reais, cache e testes de integração.
 - [ ] Executar testes, lint e build no ambiente do projeto.
 - [ ] Configurar ISPORTS_API_KEY nos Secrets do servidor.
 - [ ] Concluir histórico de resultados e métricas de desempenho.

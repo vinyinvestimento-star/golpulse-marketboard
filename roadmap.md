@@ -1,6 +1,7 @@
 # GolPulse MarketBoard — roadmap
 
 ## Concluído nesta etapa
+- [x] Chave da The Odds API adicionada e conexão vinculada ao projeto; credencial Cloudbet excluída (sem módulos Cloudbet presentes no código atual).
 - [x] Correção do horário na abertura do radar, configuração opcional de autenticação nas consultas públicas e caracteres indevidos nos filtros.
 - [x] Sportmonks como reserva automática da iSports, com normalização, comparação e bloqueio de divergências.
 - [x] iSports como fonte principal de futebol ao vivo.

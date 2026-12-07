@@ -41,3 +41,4 @@ use the editor.
 - Reconcile conservative fixture identities before market association, retain IDs across outages, and prefer fresh alternative data over stale primary data; why: prevent duplicate games and unstable selection while preserving conflict detection.
 - Render locale-dependent timestamps only after hydration; why: server and visitor time zones can differ and break initial rendering.
 - Use optional browser bearer middleware instead of the generated attacher, skipping client initialization only when public auth configuration is absent; why: public radar RPCs must not depend on auth configuration, while protected RPCs still enforce server authentication.
+- Odds provider credentials use the linked server-side connector gateway; why: keep provider keys out of browser code and repository files.

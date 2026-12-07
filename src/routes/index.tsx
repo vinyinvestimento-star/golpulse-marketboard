@@ -50,6 +50,8 @@ function Index() {
   const [side, setSide] = useState<"Todos" | "BACK" | "LAY">("Todos");
   const [verdict, setVerdict] = useState<Verdict | "all">("all");
   const [sort, setSort] = useState("score");
+  const [marketCategory, setMarketCategory] = useState("Todos");
+  const [phase, setPhase] = useState<"Todos" | "Ao vivo" | "Pré-live">("Todos");
 
   const [livePx, setLivePx] = useState<Record<string, { bid: number; ask: number }>>({});
   const [wsOn, setWsOn] = useState(false);
@@ -164,14 +166,31 @@ function Index() {
   const pickedMarket = selectedMarkets.find((m) => m.id === selectedMarketId) ?? selectedMarkets[0];
   const sim = pickedMarket ? simulateEntry(Number(stake.replace(",", ".")), pickedMarket.pickPrice) : null;
 
+  const categoryOf = (question: string) => {
+    const v = question.toLowerCase();
+    if (/corner|escanteio/.test(v)) return "Escanteios";
+    if (/card|cartão|booking/.test(v)) return "Cartões";
+    if (/both teams|ambas marcam|btts/.test(v)) return "Ambas marcam";
+    if (/handicap|spread/.test(v)) return "Handicap";
+    if (/double chance|dupla chance/.test(v)) return "Dupla chance";
+    if (/correct score|placar correto/.test(v)) return "Placar correto";
+    if (/total goals|over|under|gols/.test(v)) return "Gols";
+    if (/next goal|próximo gol|first goal/.test(v)) return "Próximo gol";
+    if (/winner|win|draw|result|moneyline|1x2/.test(v)) return "Resultado 1X2";
+    return "Outros";
+  };
+  const categories = ["Todos", "Resultado 1X2", "Dupla chance", "Gols", "Ambas marcam", "Handicap", "Escanteios", "Cartões", "Próximo gol", "Placar correto", "Outros"];
   const list = useMemo(() => {
     let l = all.filter((m) => m.question.toLowerCase().includes(q.toLowerCase()));
+    if (marketCategory !== "Todos") l = l.filter((m) => categoryOf(m.question) === marketCategory);
+    if (phase === "Ao vivo") l = l.filter((m) => lmById.has(m.id));
+    if (phase === "Pré-live") l = l.filter((m) => !lmById.has(m.id));
     if (showFavorites) l = l.filter((m) => favorites.includes(m.id));
     if (side !== "Todos") l = l.filter((m) => m.side === side);
     if (verdict !== "all") l = l.filter((m) => m.verdict === verdict);
     const key = { score: "score", v24: "volume24h", liq: "liquidity", vol: "volume" }[sort] as "score";
     return [...l].sort((a, b) => (sort === "date" ? (a.date ?? "").localeCompare(b.date ?? "") : (b[key] as number) - (a[key] as number)));
-  }, [all, q, side, verdict, sort, showFavorites, favorites]);
+  }, [all, q, side, verdict, sort, showFavorites, favorites, marketCategory, phase, lmById]);
   const count = (v: Verdict) => all.filter((m) => m.verdict === v).length;
   const favoriteLiveCount = all.filter((m) => favorites.includes(m.id)).length;
   const firstVisibleMarketId = list.find((m) => lmById.has(m.id))?.id;
@@ -285,7 +304,7 @@ function Index() {
             </button>))}
         </section>
 
-        <section aria-label="Listas de mercados" className="flex gap-2">
+        <section aria-label="Fase dos mercados" className="space-y-2">\n          <div className="flex flex-wrap gap-2">{(["Todos", "Ao vivo", "Pré-live"] as const).map((p) => <button key={p} onClick={() => setPhase(p)} aria-pressed={phase === p} className={`rounded-md border px-3 py-2 text-xs font-semibold ${phase === p ? "border-primary bg-primary/10 text-primary" : "border-border bg-card text-muted-foreground"}`}>{p}</button>)}</div>\n          <div className="flex flex-wrap gap-2">{categories.map((c) => <button key={c} onClick={() => setMarketCategory(c)} aria-pressed={marketCategory === c} className={`rounded-md border px-3 py-2 text-xs ${marketCategory === c ? "border-primary bg-primary/10 text-primary" : "border-border bg-card text-muted-foreground"}`}>{c}</button>)}</div>\n        </section>\n\n        <section aria-label="Listas de mercados" className="flex gap-2">
           <button onClick={() => {
             setShowFavorites(false);
             window.__lovableEvents?.track?.("project.market_filter_selected", { filter_type: "list", filter_value: "all" });

@@ -50,6 +50,8 @@ function Index() {
   const [side, setSide] = useState<"Todos" | "BACK" | "LAY">("Todos");
   const [verdict, setVerdict] = useState<Verdict | "all">("all");
   const [sort, setSort] = useState("score");
+  const [marketCategory, setMarketCategory] = useState("Todos");
+  const [phase, setPhase] = useState<"Todos" | "Ao vivo" | "Pré-live">("Todos");
 
   const [livePx, setLivePx] = useState<Record<string, { bid: number; ask: number }>>({});
   const [wsOn, setWsOn] = useState(false);
@@ -171,7 +173,7 @@ function Index() {
     if (verdict !== "all") l = l.filter((m) => m.verdict === verdict);
     const key = { score: "score", v24: "volume24h", liq: "liquidity", vol: "volume" }[sort] as "score";
     return [...l].sort((a, b) => (sort === "date" ? (a.date ?? "").localeCompare(b.date ?? "") : (b[key] as number) - (a[key] as number)));
-  }, [all, q, side, verdict, sort, showFavorites, favorites]);
+  }, [all, q, side, verdict, sort, showFavorites, favorites, marketCategory, phase, lmById]);
   const count = (v: Verdict) => all.filter((m) => m.verdict === v).length;
   const favoriteLiveCount = all.filter((m) => favorites.includes(m.id)).length;
   const firstVisibleMarketId = list.find((m) => lmById.has(m.id))?.id;
@@ -285,7 +287,7 @@ function Index() {
             </button>))}
         </section>
 
-        <section aria-label="Listas de mercados" className="flex gap-2">
+        <section aria-label="Fase dos mercados" className="space-y-2">\n          <div className="flex flex-wrap gap-2">{(["Todos", "Ao vivo", "Pré-live"] as const).map((p) => <button key={p} onClick={() => setPhase(p)} aria-pressed={phase === p} className={`rounded-md border px-3 py-2 text-xs font-semibold ${phase === p ? "border-primary bg-primary/10 text-primary" : "border-border bg-card text-muted-foreground"}`}>{p}</button>)}</div>\n          <div className="flex flex-wrap gap-2">{categories.map((c) => <button key={c} onClick={() => setMarketCategory(c)} aria-pressed={marketCategory === c} className={`rounded-md border px-3 py-2 text-xs ${marketCategory === c ? "border-primary bg-primary/10 text-primary" : "border-border bg-card text-muted-foreground"}`}>{c}</button>)}</div>\n        </section>\n\n        <section aria-label="Listas de mercados" className="flex gap-2">
           <button onClick={() => {
             setShowFavorites(false);
             window.__lovableEvents?.track?.("project.market_filter_selected", { filter_type: "list", filter_value: "all" });

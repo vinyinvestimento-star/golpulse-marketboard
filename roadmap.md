@@ -1,6 +1,7 @@
 # GolPulse MarketBoard — roadmap
 
 ## Concluído nesta etapa
+- [x] Correção do horário na abertura do radar, configuração opcional de autenticação nas consultas públicas e caracteres indevidos nos filtros.
 - [x] Sportmonks como reserva automática da iSports, com normalização, comparação e bloqueio de divergências.
 - [x] iSports como fonte principal de futebol ao vivo.
 - [x] Remoção da API-Football; Sportmonks reativada a pedido do usuário.

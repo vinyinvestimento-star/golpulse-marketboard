@@ -227,7 +227,7 @@ function Index() {
           <div>
             <div className="flex items-center gap-2"><span className="text-lg font-bold">GolPulse</span><span className="rounded bg-primary/10 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-primary">SÓ AO VIVO</span></div>
             <p className="text-xs text-muted-foreground">Central de inteligência do futebol · iSports + Sportmonks + IA</p>
-            <p className="text-[10px] text-muted-foreground">{live.fetchedAt ? `Dados de futebol atualizados às ${new Date(live.fetchedAt).toLocaleTimeString("pt-BR")}` : "Aguardando atualização dos dados de futebol"}</p>
+            <p className="text-[10px] text-muted-foreground">{live.fetchedAt ? `Dados de futebol atualizados às ${now === undefined ? "—" : new Date(live.fetchedAt).toLocaleTimeString("pt-BR")}` : "Aguardando atualização dos dados de futebol"}</p>
           </div>
           <div className="flex items-center gap-2">
           <button onClick={toggleBot} role="switch" aria-checked={botOn} aria-label="Ligar ou desligar o bot" className={`flex shrink-0 items-center gap-2 rounded-md border px-3 py-2 text-xs font-semibold shadow-sm ${botOn ? "border-good bg-good/15 text-good" : "border-border bg-card text-muted-foreground"}`}>
@@ -304,7 +304,12 @@ function Index() {
             </button>))}
         </section>
 
-        <section aria-label="Fase dos mercados" className="space-y-2">\n          <div className="flex flex-wrap gap-2">{(["Todos", "Ao vivo", "Pré-live"] as const).map((p) => <button key={p} onClick={() => setPhase(p)} aria-pressed={phase === p} className={`rounded-md border px-3 py-2 text-xs font-semibold ${phase === p ? "border-primary bg-primary/10 text-primary" : "border-border bg-card text-muted-foreground"}`}>{p}</button>)}</div>\n          <div className="flex flex-wrap gap-2">{categories.map((c) => <button key={c} onClick={() => setMarketCategory(c)} aria-pressed={marketCategory === c} className={`rounded-md border px-3 py-2 text-xs ${marketCategory === c ? "border-primary bg-primary/10 text-primary" : "border-border bg-card text-muted-foreground"}`}>{c}</button>)}</div>\n        </section>\n\n        <section aria-label="Listas de mercados" className="flex gap-2">
+        <section aria-label="Fase dos mercados" className="space-y-2">
+          <div className="flex flex-wrap gap-2">{(["Todos", "Ao vivo", "Pré-live"] as const).map((p) => <Button variant="outline" key={p} onClick={() => setPhase(p)} aria-pressed={phase === p} className={`rounded-md border px-3 py-2 text-xs font-semibold ${phase === p ? "border-primary bg-primary/10 text-primary" : "border-border bg-card text-muted-foreground"}`}>{p}</Button>)}</div>
+          <div className="flex flex-wrap gap-2">{categories.map((c) => <Button variant="outline" key={c} onClick={() => setMarketCategory(c)} aria-pressed={marketCategory === c} className={`rounded-md border px-3 py-2 text-xs ${marketCategory === c ? "border-primary bg-primary/10 text-primary" : "border-border bg-card text-muted-foreground"}`}>{c}</Button>)}</div>
+        </section>
+
+        <section aria-label="Listas de mercados" className="flex gap-2">
           <button onClick={() => {
             setShowFavorites(false);
             window.__lovableEvents?.track?.("project.market_filter_selected", { filter_type: "list", filter_value: "all" });
@@ -356,7 +361,7 @@ function Index() {
                     <span className={`rounded px-2 py-0.5 font-semibold ${m.side === "BACK" ? "bg-primary/10 text-primary" : "bg-lay/15 text-lay"}`}>{m.side}</span>
                     {botOn && <span className="font-mono font-semibold">Score {m.score}</span>}
                     {lm && <span className="font-semibold text-good">AO VIVO · {lm.home} {lm.homeScore}–{lm.awayScore} {lm.away} {lm.minute}</span>}
-                    {m.date && <span className="font-mono text-muted-foreground">{new Date(m.date).toLocaleDateString("pt-BR", { day: "numeric", month: "short" })}</span>}
+                    {m.date && <span className="font-mono text-muted-foreground">{now === undefined ? "—" : new Date(m.date).toLocaleDateString("pt-BR", { day: "numeric", month: "short" })}</span>}
                   </div>
                   <h3 className="mt-1.5 font-semibold">{m.question}</h3>
                   <p className="mt-1 text-xs text-muted-foreground">{m.reasons.join(" · ")}</p>

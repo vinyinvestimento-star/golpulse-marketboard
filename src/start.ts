@@ -1,7 +1,22 @@
 import { createStart, createCsrfMiddleware, createMiddleware } from "@tanstack/react-start";
 
 import { renderErrorPage } from "./lib/error-page";
-import { attachSupabaseAuth } from "@/integrations/supabase/auth-attacher";
+import { supabase } from "@/integrations/supabase/client";
+import { optionalAuthHeaders } from "@/lib/optional-auth";
+
+// Intentionally replaces the generated attacher: public football RPCs do not
+// require a browser auth configuration. Protected functions still verify tokens.
+const attachOptionalAuth = createMiddleware({ type: "function" }).client(async ({ next }) => {
+  const headers = await optionalAuthHeaders(
+    import.meta.env['VITE_SUPABASE_URL'],
+    import.meta.env['VITE_SUPABASE_PUBLISHABLE_KEY'],
+    async () => {
+      const { data } = await supabase.auth.getSession();
+      return data.session?.access_token;
+    },
+  );
+  return next({ headers });
+});
 
 const errorMiddleware = createMiddleware().server(async ({ next }) => {
   try {
@@ -32,6 +47,6 @@ const csrfMiddleware = createCsrfMiddleware({
 // user-managed Supabase project is connected, no middleware here sets Authorization, and the
 // project did not intentionally replace it.
 export const startInstance = createStart(() => ({
-  functionMiddleware: [attachSupabaseAuth],
+  functionMiddleware: [attachOptionalAuth],
   requestMiddleware: [errorMiddleware, csrfMiddleware],
 }));

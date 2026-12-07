@@ -39,3 +39,5 @@ use the editor.
 - Scope pending market, feed and provider work to the originating HTTP Request through RequestWork; never share unresolved I/O across requests. Why: the deployed runtime cannot settle promises owned by ended requests.
 - All live signal consumers use analyzeLive, including the radar, diagnosis and Telegram; why: safety blocks must not be bypassed on a sibling path.
 - Reconcile conservative fixture identities before market association, retain IDs across outages, and prefer fresh alternative data over stale primary data; why: prevent duplicate games and unstable selection while preserving conflict detection.
+- Render locale-dependent timestamps only after hydration; why: server and visitor time zones can differ and break initial rendering.
+- Use optional browser bearer middleware instead of the generated attacher, skipping client initialization only when public auth configuration is absent; why: public radar RPCs must not depend on auth configuration, while protected RPCs still enforce server authentication.

@@ -166,8 +166,25 @@ function Index() {
   const pickedMarket = selectedMarkets.find((m) => m.id === selectedMarketId) ?? selectedMarkets[0];
   const sim = pickedMarket ? simulateEntry(Number(stake.replace(",", ".")), pickedMarket.pickPrice) : null;
 
+  const categoryOf = (question: string) => {
+    const v = question.toLowerCase();
+    if (/corner|escanteio/.test(v)) return "Escanteios";
+    if (/card|cartão|booking/.test(v)) return "Cartões";
+    if (/both teams|ambas marcam|btts/.test(v)) return "Ambas marcam";
+    if (/handicap|spread/.test(v)) return "Handicap";
+    if (/double chance|dupla chance/.test(v)) return "Dupla chance";
+    if (/correct score|placar correto/.test(v)) return "Placar correto";
+    if (/total goals|over|under|gols/.test(v)) return "Gols";
+    if (/next goal|próximo gol|first goal/.test(v)) return "Próximo gol";
+    if (/winner|win|draw|result|moneyline|1x2/.test(v)) return "Resultado 1X2";
+    return "Outros";
+  };
+  const categories = ["Todos", "Resultado 1X2", "Dupla chance", "Gols", "Ambas marcam", "Handicap", "Escanteios", "Cartões", "Próximo gol", "Placar correto", "Outros"];
   const list = useMemo(() => {
     let l = all.filter((m) => m.question.toLowerCase().includes(q.toLowerCase()));
+    if (marketCategory !== "Todos") l = l.filter((m) => categoryOf(m.question) === marketCategory);
+    if (phase === "Ao vivo") l = l.filter((m) => lmById.has(m.id));
+    if (phase === "Pré-live") l = l.filter((m) => !lmById.has(m.id));
     if (showFavorites) l = l.filter((m) => favorites.includes(m.id));
     if (side !== "Todos") l = l.filter((m) => m.side === side);
     if (verdict !== "all") l = l.filter((m) => m.verdict === verdict);

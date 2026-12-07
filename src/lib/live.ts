@@ -1,7 +1,7 @@
 import type { LiveMatch } from "./markets.functions";
 
 /**
- * Matches a Polymarket market to an iSports match that is currently in play.
+ * Matches a football fixture to an iSports match that is currently in play.
  * Pure and browser-safe: no server code, no env vars.
  */
 

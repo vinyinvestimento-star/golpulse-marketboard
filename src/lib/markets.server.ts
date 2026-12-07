@@ -1,5 +1,5 @@
 import { fetchMultiApiLiveScores } from "./football-live.server";
-import type { LiveScores, Market, MatchStats } from "./markets.functions";
+import type { LiveScores, MatchStats } from "./markets.functions";
 
 const STAT_TYPES = { 14: "possession", 3: "shots", 4: "shotsOnTarget", 43: "attacks", 44: "dangerousAttacks", 6: "corners" } as const;
 

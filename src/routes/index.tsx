@@ -8,6 +8,7 @@ import { RefreshCw, Search, Radio, Star, Power } from "lucide-react";
 import { getLiveScores, getMarkets } from "@/lib/markets.functions";
 import { loadRadarSnapshot, radarSnapshotKey, type RadarSnapshot } from "@/lib/radar-loading";
 import { Button } from "@/components/ui/button";
+import { PreliveRadar } from "@/components/prelive-radar";
 import { readFavorites, writeFavorites } from "@/lib/favorites";
 import { analyzeLive, money, simulateEntry, type Verdict } from "@/lib/scoring";
 
@@ -15,9 +16,9 @@ export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       { title: "GolPulse MarketBoard — Futebol ao Vivo | iSports + Sportmonks" },
-      { name: "description", content: "Mercados de futebol ao vivo da Polymarket com iSports, reserva Sportmonks, validação de partidas e score de mercado." },
+      { name: "description", content: "Análise de futebol com jogos iSports, odds pré-live da The Odds API e inteligência artificial." },
       { property: "og:title", content: "GolPulse MarketBoard — Futebol e inteligência ao vivo" },
-      { property: "og:description", content: "Mercados da Polymarket ao vivo com iSports, reserva Sportmonks, validação das fontes e score de entrada." },
+      { property: "og:description", content: "Odds esportivas pré-live da The Odds API e análise de partidas com dados de futebol." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -53,9 +54,7 @@ function Index() {
   const [marketCategory, setMarketCategory] = useState("Todos");
   const [phase, setPhase] = useState<"Todos" | "Ao vivo" | "Pré-live">("Todos");
 
-  const [livePx, setLivePx] = useState<Record<string, { bid: number; ask: number }>>({});
-  const [wsOn, setWsOn] = useState(false);
-  const [busy, setBusy] = useState(false);
+    const [busy, setBusy] = useState(false);
   const [now, setNow] = useState<number | undefined>();
   useEffect(() => {
     setNow(Date.now());
@@ -87,41 +86,6 @@ function Index() {
 
   const liveMatches = live.matches;
 
-  const wsIds = useMemo(() => rows.map((r) => r.m.tokenIds[0]).filter(Boolean).join(","), [rows]);
-  useEffect(() => {
-    if (!wsIds) return;
-    const ids = wsIds.split(",");
-    const ws = new WebSocket("wss://ws-subscriptions-clob.polymarket.com/ws/market");
-    let ping: ReturnType<typeof setInterval>;
-    ws.onopen = () => {
-      setWsOn(true);
-      ws.send(JSON.stringify({ assets_ids: ids, type: "market" }));
-      ping = setInterval(() => ws.readyState === 1 && ws.send("PING"), 10000);
-    };
-    ws.onclose = () => setWsOn(false);
-    ws.onmessage = (ev) => {
-      if (typeof ev.data !== "string" || ev.data === "PONG") return;
-      try {
-        const msgs = [JSON.parse(ev.data)].flat() as Record<string, unknown>[];
-        const upd: Record<string, { bid: number; ask: number }> = {};
-        for (const m of msgs) {
-          if (m["event_type"] === "price_change") {
-            for (const c of (m["price_changes"] as Record<string, string>[]) ?? []) {
-              const bid = Number(c["best_bid"]), ask = Number(c["best_ask"]);
-              if (c["asset_id"] && bid > 0 && ask > 0) upd[c["asset_id"]] = { bid, ask };
-            }
-          } else if (m["event_type"] === "book") {
-            const bids = (m["bids"] as { price: string }[]) ?? [], asks = (m["asks"] as { price: string }[]) ?? [];
-            const bid = Math.max(0, ...bids.map((b) => Number(b.price))), ask = Math.min(1, ...asks.map((a) => Number(a.price)));
-            if (bid > 0 && ask < 1) upd[String(m["asset_id"])] = { bid, ask };
-          }
-        }
-        if (Object.keys(upd).length) setLivePx((p) => ({ ...p, ...upd }));
-      } catch { /* ignore */ }
-    };
-    return () => { clearInterval(ping); ws.close(); };
-  }, [wsIds]);
-
   const refresh = async () => {
     setBusy(true);
     try {
@@ -137,14 +101,7 @@ function Index() {
   }, [router]);
 
   const lmById0 = useMemo(() => new Map(rows.map((r) => [r.m.id, r.lm])), [rows]);
-  const all = useMemo(() => rows.map(({ m }) => {
-    const lp = m.tokenIds[0] ? livePx[m.tokenIds[0]] : undefined;
-    const match = lmById0.get(m.id);
-    const checkedAt = now ?? live.fetchedAt ?? 0;
-    if (!lp) return analyzeLive(m, match, checkedAt);
-    const yes = (lp.bid + lp.ask) / 2;
-    return analyzeLive({ ...m, prices: [yes, 1 - yes], spread: lp.ask - lp.bid }, match, checkedAt);
-  }), [rows, livePx, lmById0, now, live.fetchedAt]);
+  const all = useMemo(() => rows.map(({ m }) => analyzeLive(m, lmById0.get(m.id), now ?? live.fetchedAt ?? 0)), [rows, lmById0, now, live.fetchedAt]);
   const lmById = useMemo(() => new Map(rows.map((r) => [r.m.id, r.lm])), [rows]);
   const [selectedMatchId, setSelectedMatchId] = useState<string | null>(null);
   const [selectedMarketId, setSelectedMarketId] = useState<string | null>(null);
@@ -234,13 +191,16 @@ function Index() {
             <Power className="h-4 w-4" /> Bot {botOn ? "ligado" : "desligado"}
           </button>
           <Button variant="outline" size="sm" disabled={busy} onClick={() => { void refresh(); }} className="shrink-0">
-            <span className={`h-2 w-2 rounded-full ${wsOn ? "bg-good animate-pulse" : "bg-muted-foreground"}`} title="WebSocket" /><span className="hidden sm:inline">{wsOn ? "Preços ao vivo" : "Offline"}</span> <RefreshCw className={`h-4 w-4 ${busy ? "animate-spin" : ""}`} /> Atualizar
+            <RefreshCw className={`h-4 w-4 ${busy ? "animate-spin" : ""}`} /> Atualizar
           </Button>
           </div>
         </div>
       </header>
 
       <main className="mx-auto max-w-6xl space-y-4 px-5 py-5">
+        <section aria-label="Odds pré-live" className="rounded-lg border border-border bg-card p-4">
+          <PreliveRadar search={q} category={marketCategory} />
+        </section>
         <section aria-label="Status das APIs" className="border-b border-border pb-3">
           <div className="mb-2 flex flex-wrap justify-between gap-2 text-xs"><strong>Fontes de futebol</strong><span className="text-muted-foreground">{live.fallbackActive ? "Reserva Sportmonks ativa" : "iSports principal · Sportmonks reserva"}</span></div>
           <div className="grid gap-3 sm:grid-cols-2">{live.providers?.map((provider) => (
@@ -354,7 +314,7 @@ function Index() {
                 <button onClick={() => toggleFavorite(m.id)} aria-label={favorites.includes(m.id) ? `Remover ${m.question} dos favoritos` : `Salvar ${m.question} nos favoritos`} aria-pressed={favorites.includes(m.id)} title={favorites.includes(m.id) ? "Remover dos favoritos" : "Salvar nos favoritos"} className={`absolute right-3 top-3 z-10 rounded-md p-1.5 ${favorites.includes(m.id) ? "text-warn" : "text-muted-foreground hover:bg-accent hover:text-foreground"}`}>
                   <Star className={`h-5 w-5 ${favorites.includes(m.id) ? "fill-current" : ""}`} />
                 </button>
-                <a href={`https://polymarket.com/market/${m.slug}`} target="_blank" rel="noreferrer" className="flex flex-col gap-3 p-4 pr-12 md:flex-row md:items-center">
+                <div className="flex flex-col gap-3 p-4 pr-12 md:flex-row md:items-center">
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2 text-xs">
                     {botOn && <span className={`rounded px-2 py-0.5 font-semibold ${verdictCls[m.verdict]}`}>{m.verdict}</span>}
@@ -373,7 +333,7 @@ function Index() {
                   <div><div className="text-muted-foreground">Liquidez</div><div className="font-semibold">{money(m.liquidity)}</div>
                     <div className="mt-1 h-1 rounded bg-bad/15"><div className="h-1 rounded bg-good" style={{ width: `${Math.min(100, m.liquidity / 5000)}%` }} /></div></div>
                 </div>
-                </a>
+                </div>
               </div>);
           })}
           {list.length === 0 && <p className="py-10 text-center text-sm text-muted-foreground">{emptyNote}</p>}
@@ -406,7 +366,7 @@ function Index() {
             ) : <p className="mt-3 text-[11px] text-muted-foreground">Estatísticas detalhadas indisponíveis para esta partida.</p>}
             {!botOn ? <p className="mt-4 rounded-md bg-muted p-3 text-xs text-muted-foreground">Bot desligado. Ligue o bot no topo da página para ver score, critérios e simulador.</p> : <>
             <div className="mt-4 mb-2 text-xs font-semibold uppercase text-muted-foreground">Score do bot</div>
-            {selectedMarkets.length === 0 ? <p className="text-xs text-muted-foreground">Nenhum mercado aberto na Polymarket para esta partida.</p>
+            {selectedMarkets.length === 0 ? <p className="text-xs text-muted-foreground">Nenhum mercado de entrada ao vivo disponível. Consulte as odds pré-live acima.</p>
               : <div className="space-y-2">{selectedMarkets.map((m) => (
                   <button key={m.id} onClick={() => setSelectedMarketId(m.id)} aria-pressed={pickedMarket?.id === m.id} className={`block w-full rounded-md border p-3 text-left ${pickedMarket?.id === m.id ? "border-primary ring-1 ring-primary" : "border-border hover:border-primary/50"}`}>
                     <div className="flex flex-wrap items-center gap-2 text-[11px]">
@@ -452,7 +412,7 @@ function Index() {
                   <div><div className="font-semibold">Principais riscos</div><ul className="mt-1 list-disc space-y-0.5 pl-4">{diag.data.diagnosis.risks.map((r) => <li key={r}>{r}</li>)}</ul></div>
                   <p className="text-[11px] text-muted-foreground">{diag.data.diagnosis.limits} Parecer informativo; não é recomendação de aposta.</p>
                 </div>)}
-                <a href={`https://polymarket.com/market/${pickedMarket.slug}`} target="_blank" rel="noreferrer" className="mt-2 inline-block text-xs font-medium text-primary hover:underline">Abrir na Polymarket ↗</a>
+                
               </div>
             </div>}
             </>}
